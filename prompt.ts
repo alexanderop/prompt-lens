@@ -97,3 +97,22 @@ export function fill(source: string, values: Map<string, string>) {
     (raw) => values.get(raw.slice(2, -2).trim()) || raw,
   );
 }
+
+export function matchingValues(text:string, value:string) {
+  if(!value) return [];
+  const matches:number[]=[];
+  const word = /[\p{L}\p{M}\p{N}_]/u;
+  const slots=[...text.matchAll(new RegExp(rules.variable,"g"))];
+  for(let i=text.indexOf(value);i!==-1;i=text.indexOf(value,i+value.length)){
+    const end=i+value.length;
+    if(word.test(text[i-1]??"") || word.test(text[end]??"")) continue;
+    if(slots.some(slot=>i<slot.index+slot[0].length && end>slot.index)) continue;
+    matches.push(i);
+  }
+  return matches;
+}
+
+export function replaceValues(text:string, positions:number[], length:number, label:string) {
+  const marker="{{"+label+"}}";
+  return positions.reduceRight((s,index)=>s.slice(0,index)+marker+s.slice(index+length),text);
+}

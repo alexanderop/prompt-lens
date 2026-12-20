@@ -41,3 +41,13 @@ test("every example has matching sample values and copies without placeholders",
     );
   }
 });
+
+import { matchingValues,replaceValues } from "./prompt.ts";
+test("reusing a selection preserves longer words and existing placeholder names",()=>{
+ const text="Mira, Miranda, {{Mira}} and Mira.";
+ const matches=matchingValues(text,"Mira");
+ assert.deepEqual(matches,[0,28]);
+ const template=replaceValues(text,matches,4,"client");
+ assert.equal(template,"{{client}}, Miranda, {{Mira}} and {{client}}.");
+ assert.equal(fill(template,new Map([["client","Mira"]])),text);
+});
