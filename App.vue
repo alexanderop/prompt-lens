@@ -31,6 +31,7 @@ import {
   DialogTitle,
   DialogDescription,
 } from "@/components/ui/dialog";
+import JsonOutput from "./JsonOutput.vue";
 import AgentBuilder from "./AgentBuilder.vue";
 import TemplateModels from "./TemplateModels.vue";
 import { templateText } from "./variants";
@@ -285,6 +286,20 @@ function insert(label: string) {
   }
   dialogOpen.value = false;
 }
+const preview = ref<HTMLElement>();
+async function applyJson(text: string) {
+  source.value = text;
+  status.value = "";
+  await nextTick();
+  const part = preview.value?.querySelector<HTMLElement>(
+    '[data-kind="output"],[data-kind="output format"],[data-kind="format"]',
+  );
+  if (part && preview.value)
+    preview.value.scrollTop +=
+      part.getBoundingClientRect().top -
+      preview.value.getBoundingClientRect().top -
+      12;
+}
 function reset() {
   status.value = "";
   const example = prompts[selected.value];
@@ -418,6 +433,11 @@ async function copy() {
       <section>
         <div class="bar top">
           <h2><ScanEye />Preview</h2>
+          <JsonOutput
+            :source="source"
+            :title="prompts[selected].title"
+            @apply="applyJson"
+          />
           <small><i />Live</small>
         </div>
         <button
@@ -427,7 +447,7 @@ async function copy() {
         >
           Fill in {{ missing.join(", ") }} or copy with placeholders. →
         </button>
-        <div class="preview">
+        <div class="preview" ref="preview">
           <p v-if="!parsed.blocks.length">
             Your words will appear here. Try adding a limit like “under 30
             minutes” or an answer format like “a shopping list”.

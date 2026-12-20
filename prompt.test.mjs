@@ -161,3 +161,62 @@ test("each example has four distinct versions with identical inputs and constrai
     }
   }
 });
+
+import {
+  starter,
+  asFields,
+  fieldProblem,
+  fromFields,
+  jsonProblem,
+  updateOutput,
+  outputRange,
+} from "./json-output.ts";
+test("each example starts with editable JSON fields and round-trips through every template version", () => {
+  for (const example of examples) {
+    const value = starter(example.title);
+    assert.deepEqual(fromFields(asFields(value), Array.isArray(value)), value);
+    for (const id of targetIds) {
+      const original = templateText(example, id);
+      const updated = updateOutput(original, JSON.stringify(value));
+      assert.deepEqual(JSON.parse(outputRange(updated).managed.example), value);
+      assert.equal(updateOutput(updated, null), original);
+      assert.deepEqual(parsePrompt(updated).names, parsePrompt(original).names);
+    }
+  }
+});
+test("JSON output can be updated in place without replacing later instructions", () => {
+  const original =
+    "Task: Compare routes\n\n# Output format\nInclude prices.\n\nRules:\nAvoid tolls.";
+  const updated = updateOutput(
+    updateOutput(original, '{"old":1}'),
+    '{"route":{"price":9}}',
+  );
+  assert.ok(!updated.includes('"old"'));
+  assert.deepEqual(JSON.parse(outputRange(updated).managed.example), {
+    route: { price: 9 },
+  });
+  assert.equal(updateOutput(updated, null), original);
+  assert.equal(
+    updateOutput(updateOutput("Plan a trip", '[{"name":"stop"}]'), null),
+    "Plan a trip",
+  );
+});
+test("JSON fields validate names, preserve false and zero and leave nested examples in JSON mode", () => {
+  const rows = asFields([
+    { label: 'a "quote"', score: 0, approved: false, notes: ["a"] },
+  ]);
+  assert.deepEqual(fromFields(rows, true), [
+    { label: 'a "quote"', score: 0, approved: false, notes: ["a"] },
+  ]);
+  assert.ok(fieldProblem([{ name: "title" }, { name: " title " }]));
+  assert.ok(fieldProblem([{ name: " " }]));
+  assert.equal(asFields({ nested: { field: 1 } }), null);
+  for (const invalid of [
+    "null",
+    "[]",
+    "{}",
+    "{incorrect}",
+    '{"field":"{{name}}"}',
+  ])
+    assert.ok(jsonProblem(invalid));
+});

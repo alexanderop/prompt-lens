@@ -50,3 +50,9 @@ Profiles are manually reviewed. When guidance changes, update the versioned labe
 Choose an example and switch between **Any model**, **Haiku**, **Sonnet** and **Opus** above the editor. **Compare wording** shows the sections that differ from the original example using your current variable values. The model versions are hand-written teaching examples. Switching runs locally without a model call.
 
 Each version keeps its own edits during the session. Variable values are shared across versions of the same example. Copy uses the current wording and values. Save template keeps only the active wording and its placeholders. For personal or saved drafts, choose the target and use **Build with AI** → **Use current prompt** to request a rewrite.
+
+## Request JSON output
+
+Choose **JSON output** in the Preview toolbar. Start with the suggested fields, change their names and types, and choose one object or a list of objects. **Paste JSON** accepts an example object or array, including nested data. Use fictional sample values because the example becomes part of the copied prompt.
+
+**Add to prompt** keeps the existing output instructions and gives JSON priority for formatting. **Edit JSON** updates or removes the format in the current draft. The instructions travel with saved templates. This is a request to the receiving model. Prompt Lens does not enforce a response schema or validate the model’s eventual answer.
