@@ -1,0 +1,29 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { parsePrompt, fill } from "./prompt.ts";
+
+test("repeated variables share one field and values stay literal", () => {
+  const source = "Task: {{ city }} and {{city}} for {{budget}}";
+  assert.deepEqual(parsePrompt(source).names, ["city", "budget"]);
+  assert.equal(
+    fill(source, new Map([["city", "$& {{budget}}"]])),
+    "Task: $& {{budget}} and $& {{budget}} for {{budget}}",
+  );
+});
+test("inline headings, markdown and plain text keep their content", () => {
+  const source = "Intro\n# Audience\nEveryone\nRules: Never exceed 50 words.";
+  const { blocks } = parsePrompt(source);
+  assert.deepEqual(
+    blocks.map((b) => b.title),
+    ["", "Audience", "Rules"],
+  );
+  const tokens = blocks.at(-1).lines[0];
+  assert.equal(
+    tokens.map((t) => t.content).join(""),
+    " Never exceed 50 words.",
+  );
+  assert.notEqual(
+    tokens.find((t) => t.content === "Never").color,
+    tokens.find((t) => t.content === "50 words").color,
+  );
+});
