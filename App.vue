@@ -24,11 +24,11 @@ import {
 import { examples } from "./examples";
 import { parsePrompt, headings, fill } from "./prompt";
 
-const dark = ref(document.documentElement.style.colorScheme === "dark");
+const dark = ref(document.documentElement.dataset.theme === "dark");
 function toggleTheme() {
   dark.value = !dark.value;
   const theme = dark.value ? "dark" : "light";
-  document.documentElement.style.colorScheme = theme;
+  document.documentElement.dataset.theme = theme;
   try {
     localStorage.setItem("prompt-lens-theme", theme);
   } catch {
