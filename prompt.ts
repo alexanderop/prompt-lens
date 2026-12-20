@@ -4,7 +4,7 @@ import { createJavaScriptRegexEngine } from "shiki/engine/javascript";
 const rules = {
   variable: String.raw`\{\{\s*[^{}\s][^{}]*?\}\}`,
   limit: String.raw`\b(?:never|always|avoid|must(?: not)?|do not|only|at least|at most|no more than|under|exactly)\b`,
-  amount: String.raw`[$€£]?\b\d+(?:[.,]\d+)?(?:[- ](?:days?|hours?|minutes?|words?|items?|pages?|sentences?))?\b`,
+  amount: String.raw`[$€£]?\b\d+(?:[.,]\d+)?(?:[- ](?:weeks?|months?|days?|hours?|minutes?|words?|items?|pages?|sentences?))?\b`,
 };
 const accents = { limit: "#AC510D", amount: "#007568" };
 const highlighter = createHighlighterCoreSync({
@@ -43,7 +43,7 @@ export const headings = [
   "Examples",
 ];
 const label =
-  /^(role|context|background|task|goal|instructions?|rules?|constraints?|requirements?|output(?: format)?|format|examples?|tone|audience|input)\s*:/i;
+  /^(role|context|background|task|goal|instructions?|rules?|constraints?|requirements?|output(?: format)?|format|examples?|tone|audience|input)\s*(?::|$)/i;
 const markdown = /^#{1,6}\s+(.+?)\s*$/;
 
 export function parsePrompt(source: string) {
@@ -98,21 +98,36 @@ export function fill(source: string, values: Map<string, string>) {
   );
 }
 
-export function matchingValues(text:string, value:string) {
-  if(!value) return [];
-  const matches:number[]=[];
+export function matchingValues(text: string, value: string) {
+  if (!value) return [];
+  const matches: number[] = [];
   const word = /[\p{L}\p{M}\p{N}_]/u;
-  const slots=[...text.matchAll(new RegExp(rules.variable,"g"))];
-  for(let i=text.indexOf(value);i!==-1;i=text.indexOf(value,i+value.length)){
-    const end=i+value.length;
-    if(word.test(text[i-1]??"") || word.test(text[end]??"")) continue;
-    if(slots.some(slot=>i<slot.index+slot[0].length && end>slot.index)) continue;
+  const slots = [...text.matchAll(new RegExp(rules.variable, "g"))];
+  for (
+    let i = text.indexOf(value);
+    i !== -1;
+    i = text.indexOf(value, i + value.length)
+  ) {
+    const end = i + value.length;
+    if (word.test(text[i - 1] ?? "") || word.test(text[end] ?? "")) continue;
+    if (
+      slots.some((slot) => i < slot.index + slot[0].length && end > slot.index)
+    )
+      continue;
     matches.push(i);
   }
   return matches;
 }
 
-export function replaceValues(text:string, positions:number[], length:number, label:string) {
-  const marker="{{"+label+"}}";
-  return positions.reduceRight((s,index)=>s.slice(0,index)+marker+s.slice(index+length),text);
+export function replaceValues(
+  text: string,
+  positions: number[],
+  length: number,
+  label: string,
+) {
+  const marker = "{{" + label + "}}";
+  return positions.reduceRight(
+    (s, index) => s.slice(0, index) + marker + s.slice(index + length),
+    text,
+  );
 }

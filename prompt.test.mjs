@@ -42,12 +42,30 @@ test("every example has matching sample values and copies without placeholders",
   }
 });
 
-import { matchingValues,replaceValues } from "./prompt.ts";
-test("reusing a selection preserves longer words and existing placeholder names",()=>{
- const text="Mira, Miranda, {{Mira}} and Mira.";
- const matches=matchingValues(text,"Mira");
- assert.deepEqual(matches,[0,28]);
- const template=replaceValues(text,matches,4,"client");
- assert.equal(template,"{{client}}, Miranda, {{Mira}} and {{client}}.");
- assert.equal(fill(template,new Map([["client","Mira"]])),text);
+import { matchingValues, replaceValues } from "./prompt.ts";
+test("reusing a selection preserves longer words and existing placeholder names", () => {
+  const text = "Mira, Miranda, {{Mira}} and Mira.";
+  const matches = matchingValues(text, "Mira");
+  assert.deepEqual(matches, [0, 28]);
+  const template = replaceValues(text, matches, 4, "client");
+  assert.equal(template, "{{client}}, Miranda, {{Mira}} and {{client}}.");
+  assert.equal(fill(template, new Map([["client", "Mira"]])), text);
+});
+
+test("headings copied from the preview work without punctuation and preserve prose", () => {
+  const text =
+    "ROLE\nTutor\nContext\nI have 4 weeks.\ntask\nPlan a 4-week course.\nRULES\n15 minutes daily.\nOUTPUT\nA 5-minute quiz.";
+  const { blocks } = parsePrompt(text);
+  assert.deepEqual(
+    blocks.map((b) => b.title),
+    ["ROLE", "Context", "task", "RULES", "OUTPUT"],
+  );
+  assert.deepEqual(
+    blocks
+      .flatMap((b) => b.lines.flat())
+      .filter((t) => t.kind === "amount")
+      .map((t) => t.content),
+    ["4 weeks", "4-week", "15 minutes", "5-minute"],
+  );
+  assert.equal(parsePrompt("Task lists are useful.").blocks[0].title, "");
 });

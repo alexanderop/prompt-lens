@@ -2,11 +2,17 @@
 
 [Open the editor](https://alexanderop.github.io/prompt-lens/)
 
-Choose from six examples in the header. Each keeps its own edits and sample values until refresh. Reset restores only the selected example. Write a prompt on the left. Use the Section button to append a heading, or write your own Markdown heading. Click a heading in the preview to jump back to the editor. Insert a variable like `{{city}}` and fill it in below. Copy prompt uses those values and leaves unfilled placeholders intact.
+Choose one of six examples or select **Start blank**. Drafts stay separate as you switch. Use **Add section** to insert a heading at the cursor. Short drafts can show optional questions in the preview. Click one to add a heading and type your own answer.
+
+Select a changing detail and choose **Variable** to give it a name. The field starts with the selected value. **Copy prompt** fills in values and keeps empty placeholders intact. Paste the result into your AI chat.
+
+**Save template** stores one template locally in this browser. Check the preview before saving. Text typed directly into the template is saved, including any personal details. Field values are excluded. Reloading opens the saved template with blank fields and clears other edits. Select **Template saved** or **Save template** to remove the saved copy.
 
 Use the sun or moon button in the header to change themes. The first visit follows your device setting. Your browser remembers the theme you choose.
 
-The page runs locally in the browser. Refreshing clears edits. A small parser groups headings and a custom Shiki grammar highlights variables, English constraint words and quantities. It does not evaluate the prompt or call a model.
+The page runs locally in the browser. A small parser groups headings and a custom Shiki grammar highlights variables, English constraint words and quantities. It does not evaluate the prompt or call a model.
+
+See the [three simulated usability sessions](USABILITY.md) for design decisions and limitations.
 
 ## Development
 

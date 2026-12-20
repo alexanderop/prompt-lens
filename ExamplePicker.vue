@@ -17,9 +17,17 @@ import {
 } from "@/components/ui/select";
 import { prompts, ownIndex } from "./examples";
 
-defineProps<{ selected: number; edited:boolean }>();
+defineProps<{ selected: number; edited: boolean }>();
 const emit = defineEmits<{ choose: [index: number] }>();
-const icons = [MapPin, Mail, GraduationCap, ClipboardList, CookingPot, CodeXml, PenLine];
+const icons = [
+  MapPin,
+  Mail,
+  GraduationCap,
+  ClipboardList,
+  CookingPot,
+  CodeXml,
+  PenLine,
+];
 </script>
 <template>
   <div class="picker flex items-center gap-2.5 text-sm font-medium">
@@ -34,7 +42,9 @@ const icons = [MapPin, Mail, GraduationCap, ClipboardList, CookingPot, CodeXml, 
       >
         <SelectValue id="example-title"
           ><component :is="icons[selected]" />{{
-            edited && selected!==ownIndex ? "Edited draft" : prompts[selected].title
+            edited && selected !== ownIndex
+              ? "Edited draft"
+              : prompts[selected].title
           }}</SelectValue
         >
       </SelectTrigger>

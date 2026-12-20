@@ -120,5 +120,8 @@ Show one failing input with expected and actual totals. Then give the smallest f
   },
 ];
 
-export const prompts = [...examples, {title:"My prompt", text:"", defaults:{} as Record<string,string>}]
-export const ownIndex = examples.length
+export const prompts = [
+  ...examples,
+  { title: "My prompt", text: "", defaults: {} as Record<string, string> },
+];
+export const ownIndex = examples.length;

@@ -18,7 +18,9 @@ import {
   Heading,
   ArrowUpRight,
   Check,
-  LockKeyhole, Save,
+  LockKeyhole,
+  Save,
+  Lightbulb,
 } from "lucide-vue-next";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -31,7 +33,13 @@ import {
 } from "@/components/ui/dialog";
 import ExamplePicker from "./ExamplePicker.vue";
 import { prompts, ownIndex } from "./examples";
-import { parsePrompt, headings, fill, matchingValues,replaceValues } from "./prompt";
+import {
+  parsePrompt,
+  headings,
+  fill,
+  matchingValues,
+  replaceValues,
+} from "./prompt";
 
 const dark = ref(document.documentElement.dataset.theme === "dark");
 function toggleTheme() {
@@ -47,8 +55,13 @@ function toggleTheme() {
 
 const storageKey = "prompt-lens-template";
 const saved = ref("");
-const storageError=ref("");
-try { saved.value=localStorage.getItem(storageKey)??""; } catch { storageError.value="Browser storage unavailable. Copy your prompt before leaving."; }
+const storageError = ref("");
+try {
+  saved.value = localStorage.getItem(storageKey) ?? "";
+} catch {
+  storageError.value =
+    "Browser storage unavailable. Copy your prompt before leaving.";
+}
 const selected = ref(saved.value ? ownIndex : 0);
 const drafts = ref(
   prompts.map((example) => ({
@@ -56,15 +69,18 @@ const drafts = ref(
     values: new Map(Object.entries(example.defaults)),
   })),
 );
-if(saved.value) drafts.value[ownIndex].source=saved.value;
-function saveTemplate(text:string) {
- try{
-   if(text) localStorage.setItem(storageKey,text);
-   else localStorage.removeItem(storageKey);
-   saved.value=text;
-   storageError.value="";
-   dialogOpen.value=false;
- }catch{storageError.value="Could not update browser storage. Your draft is still here."}
+if (saved.value) drafts.value[ownIndex].source = saved.value;
+function saveTemplate(text: string) {
+  try {
+    if (text) localStorage.setItem(storageKey, text);
+    else localStorage.removeItem(storageKey);
+    saved.value = text;
+    storageError.value = "";
+    dialogOpen.value = false;
+  } catch {
+    storageError.value =
+      "Could not update browser storage. Your draft is still here.";
+  }
 }
 const source = computed({
   get: () => drafts.value[selected.value].source,
@@ -101,36 +117,103 @@ function visual(title: string) {
   if (["output", "output format", "format"].includes(key)) return LayoutList;
   return Heading;
 }
-const guidance:Record<string,string> = {
- Role:"Who should help? Try “Act as a teacher.”",
- Context:"What matters here? Try “We have one hour.”",
- Task:"What do you need? Try “Plan a lesson.”",
- Rules:"What limits apply? Try “Keep it under €20.”",
- Output:"How should the answer look? Try “Give me a checklist.”",
- Examples:"What should it sound like? Share a sample sentence."
+const guidance: Record<string, string> = {
+  Role: "Who should help? Try “Act as a teacher.”",
+  Context: "What matters here? Try “We have one hour.”",
+  Task: "What do you need? Try “Plan a lesson.”",
+  Rules: "What limits apply? Try “Keep it under €20.”",
+  Output: "How should the answer look? Try “Give me a checklist.”",
+  Examples: "What should it sound like? Share a sample sentence.",
+};
+const wordCount = computed(
+  () => source.value.trim().split(/\s+/).filter(Boolean).length,
+);
+const marked = computed(
+  () =>
+    new Set(
+      parsed.value.blocks.flatMap((block) =>
+        block.lines.flat().map((token) => token.kind),
+      ),
+    ),
+);
+const missing = computed(() =>
+  parsed.value.names.filter((key) => !values.value.get(key)?.trim()),
+);
+const tips = computed(() => {
+  const text = source.value.trim();
+  if (
+    !text ||
+    wordCount.value > 55 ||
+    parsed.value.blocks.filter((b) => b.title).length >= 2
+  )
+    return [];
+  const learning =
+    /\b(learn|study|practice|teach|tutor|improve|master)\b/i.test(text);
+  const ideas = [
+    {
+      title: "Context",
+      question: learning
+        ? "What’s your level and deadline?"
+        : "Who is this for?",
+      skip: /\b(context|audience|beginner|intermediate|advanced|deadline)\b/i,
+    },
+    {
+      title: "Rules",
+      question: learning
+        ? "How much time can you practice?"
+        : "Any limits on time or cost?",
+      skip: /\b(rules|constraints|minutes?|hours?|budget|under|at most)\b|[€£$]/i,
+    },
+    {
+      title: "Output",
+      question: learning
+        ? "How will you check progress?"
+        : "What should the answer look like?",
+      skip: /\b(output|format|table|checklist|quiz|progress|self-check)\b/i,
+    },
+  ];
+  return ideas.filter((idea) => !idea.skip.test(text));
+});
+async function addDetail(title: string) {
+  const heading = title + ":\n";
+  source.value = source.value.trimEnd() + "\n\n" + heading;
+  await nextTick();
+  jump(source.value.length);
 }
-async function startOwn(){
- selected.value=ownIndex;
- status.value="";
- await nextTick();
- jump(source.value.length);
+async function startOwn() {
+  selected.value = ownIndex;
+  status.value = "";
+  await nextTick();
+  jump(source.value.length);
 }
-const selection=ref({at:0,text:""});
-const replaceAll=ref(false);
-const matches=computed(()=>matchingValues(source.value,selection.value.text));
-const conflict=computed(()=>{
- if(mode.value!=="variable") return "";
- const {text,at}=selection.value;
- if(/[{}\n]/.test(text) || source.value.lastIndexOf("{{",at-1)>source.value.lastIndexOf("}}",at-1) && at>0) return "Select plain text outside an existing variable.";
- const key=name.value.trim();
- if(text && values.value.get(key) && values.value.get(key)!==text) return "That name already has a different value. Choose another name.";
- return "";
+const selection = ref({ at: 0, text: "" });
+const replaceAll = ref(false);
+const matches = computed(() =>
+  matchingValues(source.value, selection.value.text),
+);
+const conflict = computed(() => {
+  if (mode.value !== "variable") return "";
+  const { text, at } = selection.value;
+  if (
+    /[{}\n]/.test(text) ||
+    (source.value.lastIndexOf("{{", at - 1) >
+      source.value.lastIndexOf("}}", at - 1) &&
+      at > 0)
+  )
+    return "Select plain text outside an existing variable.";
+  const key = name.value.trim();
+  if (text && values.value.get(key) && values.value.get(key) !== text)
+    return "That name already has a different value. Choose another name.";
+  return "";
 });
 function show(kind: typeof mode.value) {
-  const el:HTMLTextAreaElement=editor.value!.$el;
-  const raw=el.value.slice(el.selectionStart,el.selectionEnd);
-  selection.value={at:el.selectionStart+raw.length-raw.trimStart().length,text:raw.trim()};
-  replaceAll.value=false;
+  const el: HTMLTextAreaElement = editor.value!.$el;
+  const raw = el.value.slice(el.selectionStart, el.selectionEnd);
+  selection.value = {
+    at: el.selectionStart + raw.length - raw.trimStart().length,
+    text: raw.trim(),
+  };
+  replaceAll.value = false;
   mode.value = kind;
   name.value = "";
   dialogOpen.value = true;
@@ -157,20 +240,27 @@ function restoreCursor(event: Event) {
   pendingCursor = undefined;
 }
 function insert(label: string) {
-  if(!label||conflict.value) return;
-  const {at,text}=selection.value;
-  if(mode.value==="variable"){
-    const positions=replaceAll.value?matches.value:[at];
-    source.value=replaceValues(source.value,positions,text.length,label);
-    if(text) values.value.set(label,text);
-    pendingCursor=at+label.length+4+positions.filter(i=>i<at).length*(label.length+4-text.length);
+  if (!label || conflict.value) return;
+  const { at, text } = selection.value;
+  if (mode.value === "variable") {
+    const positions = replaceAll.value ? matches.value : [at];
+    source.value = replaceValues(source.value, positions, text.length, label);
+    if (text) values.value.set(label, text);
+    pendingCursor =
+      at +
+      label.length +
+      4 +
+      positions.filter((i) => i < at).length * (label.length + 4 - text.length);
   } else {
-    const before=source.value.slice(0,at);
-    const prefix=(before&&!before.endsWith("\n")?"\n\n":"")+(headings.includes(label)?label+":":"# "+label)+"\n";
-    source.value=before+prefix+source.value.slice(at);
-    pendingCursor=at+prefix.length;
+    const before = source.value.slice(0, at);
+    const prefix =
+      (before && !before.endsWith("\n") ? "\n\n" : "") +
+      (headings.includes(label) ? label + ":" : "# " + label) +
+      "\n";
+    source.value = before + prefix + source.value.slice(at);
+    pendingCursor = at + prefix.length;
   }
-  dialogOpen.value=false;
+  dialogOpen.value = false;
 }
 function reset() {
   status.value = "";
@@ -200,7 +290,8 @@ async function copy() {
         <span class="logo"><Layers /></span>Prompt Lens
       </h1>
       <ExamplePicker
-        :selected="selected" :edited="source!==prompts[selected].text"
+        :selected="selected"
+        :edited="source !== prompts[selected].text"
         @choose="
           selected = $event;
           status = '';
@@ -230,21 +321,37 @@ async function copy() {
   </header>
   <main class="wrap">
     <div class="intro">
-<p v-if="selected!==ownIndex">Edit this example or write your own. Copy the finished prompt into your AI chat.</p>
-<p v-else>Describe what you need in your own words. Add details about who it’s for and how you want the answer.</p>
-<Button v-if="selected!==ownIndex" variant="outline" size="sm" @click="startOwn"><PenLine/>{{drafts[ownIndex].source ? 'Resume my prompt' : 'Start blank'}}</Button>
-</div>
-<div class="workspace" :key="selected">
+      <p v-if="selected !== ownIndex">
+        Edit this example or write your own. Copy the finished prompt into your
+        AI chat.
+      </p>
+      <p v-else>
+        Write in your own words. Use Add section for examples of what to
+        include.
+      </p>
+      <Button
+        v-if="selected !== ownIndex"
+        variant="outline"
+        size="sm"
+        @click="startOwn"
+        ><PenLine />{{
+          drafts[ownIndex].source ? "Resume my prompt" : "Start blank"
+        }}</Button
+      >
+    </div>
+    <div class="workspace" :key="selected">
       <section>
         <div class="bar top">
           <h2><PenLine />Editor</h2>
           <Button variant="outline" size="sm" @click="show('section')"
-            ><Plus />Section</Button
+            ><Plus />Add section</Button
           ><Button variant="outline" size="sm" @click="show('variable')"
             ><Braces />Variable</Button
           >
         </div>
-        <p class="hint">Select text, then choose <strong>Variable</strong> to reuse it.</p>
+        <p class="hint">
+          Select text, then choose <strong>Variable</strong> to reuse it.
+        </p>
         <Textarea
           aria-label="Prompt editor"
           v-model="source"
@@ -252,8 +359,17 @@ async function copy() {
           placeholder="What would you like help with? For example, “Plan a dinner for four using what’s in my fridge.”"
         />
         <footer>
-          {{ source.trim().split(/\s+/).filter(Boolean).length }} words
-          <Button size="sm" variant="ghost" class="ml-auto" @click="show('save')" :disabled="!source.trim()&&!saved"><Save/>{{saved && saved===source ? 'Template saved' : 'Save template'}}</Button>
+          {{ wordCount }} {{ wordCount === 1 ? "word" : "words" }}
+          <Button
+            size="sm"
+            variant="ghost"
+            class="ml-auto"
+            @click="show('save')"
+            :disabled="!source.trim() && !saved"
+            ><Save />{{
+              saved && saved === source ? "Template saved" : "Save template"
+            }}</Button
+          >
         </footer>
       </section>
       <section>
@@ -261,9 +377,17 @@ async function copy() {
           <h2><ScanEye />Preview</h2>
           <small><i />Live</small>
         </div>
+        <button
+          v-if="missing.length"
+          class="missing"
+          @click="fields.get(missing[0])?.focus()"
+        >
+          Fill in {{ missing.join(", ") }} or copy with placeholders. →
+        </button>
         <div class="preview">
           <p v-if="!parsed.blocks.length">
-            Your words will appear here. Try adding a limit like “under 30 minutes” or an answer format like “a shopping list”.
+            Your words will appear here. Try adding a limit like “under 30
+            minutes” or an answer format like “a shopping list”.
           </p>
           <article
             v-for="block in parsed.blocks"
@@ -288,17 +412,64 @@ async function copy() {
                   :title="'Set ' + token.key"
                 >
                   {{ values.get(token.key) || token.key }}</button
-                ><span v-else :class="token.kind">{{
-                  token.content
-                }}</span></template
+                ><span
+                  v-else
+                  :class="token.kind"
+                  :title="
+                    token.kind === 'amount'
+                      ? 'Check this quantity, cost or time.'
+                      : token.kind === 'limit'
+                        ? 'This word can set a rule for the answer.'
+                        : undefined
+                  "
+                  >{{ token.content }}</span
+                ></template
               >
             </div>
+            <p
+              v-if="
+                block.title &&
+                !block.lines.some((line) => line.some((t) => t.content.trim()))
+              "
+              class="guide-text"
+            >
+              {{
+                guidance[
+                  headings.find(
+                    (h) => h.toLowerCase() === block.title.toLowerCase(),
+                  ) ?? ""
+                ] || "Add a detail here in the editor."
+              }}
+            </p>
           </article>
+          <div v-if="tips.length" class="tips">
+            <h3><Lightbulb />Want to be more specific?</h3>
+            <p>Pick a question to add a heading, then type your answer.</p>
+            <button
+              v-for="idea in tips"
+              :key="idea.title"
+              @click="addDetail(idea.title)"
+            >
+              <Plus />{{ idea.question }}
+            </button>
+          </div>
         </div>
-        <footer>
-          <span class="legend">Variable</span
-          ><span class="legend limit">Limit words</span
-          ><span class="legend amount">Numbers &amp; costs</span>
+        <footer class="legend-row">
+          <span v-if="parsed.names.length" class="legend">Variable</span>
+          <span v-if="marked.has('limit')" class="legend limit"
+            >Limit words</span
+          >
+          <span v-if="marked.has('amount')" class="legend amount"
+            >Numbers &amp; units</span
+          >
+          <span
+            v-if="
+              !parsed.names.length &&
+              !marked.has('limit') &&
+              !marked.has('amount')
+            "
+            >Only your prompt text is copied.</span
+          >
         </footer>
       </section>
     </div>
@@ -314,7 +485,11 @@ async function copy() {
       /></label>
     </div>
     <aside>
-      <LockKeyhole />{{saved ? "One template saved in this browser. Other edits and field values clear on reload." : "Save a template or copy before leaving. Edits clear on reload."}}
+      <LockKeyhole />{{
+        saved
+          ? "One template saved in this browser. Other edits and field values clear on reload."
+          : "Save a template or copy before leaving. Edits clear on reload."
+      }}
       {{
         parsed.names.some((k) => !values.get(k))
           ? "Empty variables keep their braces."
@@ -323,42 +498,85 @@ async function copy() {
     </aside>
   </main>
   <Dialog v-model:open="dialogOpen">
-    <DialogContent class="sm:max-w-lg max-h-[90dvh] overflow-y-auto" @close-auto-focus="restoreCursor">
+    <DialogContent
+      class="sm:max-w-lg max-h-[90dvh] overflow-y-auto"
+      @close-auto-focus="restoreCursor"
+    >
       <DialogTitle>{{
-        mode==="save" ? "Save a template on this device" : mode === "reset" ? (selected===ownIndex ? "Clear your prompt?" : "Restore the example?") : "Insert a " + mode
+        mode === "save"
+          ? "Save a template on this device"
+          : mode === "reset"
+            ? selected === ownIndex
+              ? "Clear your prompt?"
+              : "Restore the example?"
+            : "Insert a " + mode
       }}</DialogTitle>
-      <template v-if="mode==='save'">
-        <DialogDescription>Save one template in this browser. It opens next time. Field values are excluded, but names or other details typed directly into the text below are saved.</DialogDescription>
-        <pre class="template-text">{{source}}</pre>
-        <p v-if="saved && saved!==source">Saving will replace your previous template.</p>
-        <p v-if="storageError" role="alert">{{storageError}}</p>
-        <Button v-if="source.trim() && saved!==source" @click="saveTemplate(source)">{{saved?'Replace saved template':'Save on this device'}}</Button>
-        <Button v-if="saved" variant="outline" @click="saveTemplate('')">Remove saved template</Button>
+      <template v-if="mode === 'save'">
+        <DialogDescription
+          >Save one template in this browser. It opens next time. Field values
+          are excluded, but names or other details typed directly into the text
+          below are saved.</DialogDescription
+        >
+        <pre class="template-text">{{ source }}</pre>
+        <p v-if="saved && saved !== source">
+          Saving will replace your previous template.
+        </p>
+        <p v-if="storageError" role="alert">{{ storageError }}</p>
+        <Button
+          v-if="source.trim() && saved !== source"
+          @click="saveTemplate(source)"
+          >{{
+            saved ? "Replace saved template" : "Save on this device"
+          }}</Button
+        >
+        <Button v-if="saved" variant="outline" @click="saveTemplate('')"
+          >Remove saved template</Button
+        >
       </template>
       <template v-else-if="mode === 'reset'">
-        <DialogDescription v-if="selected===ownIndex">This clears your own text and values. Your example drafts stay as they are.</DialogDescription><DialogDescription v-else
+        <DialogDescription v-if="selected === ownIndex"
+          >This clears your own text and values. Your example drafts stay as
+          they are.</DialogDescription
+        ><DialogDescription v-else
           >This restores “{{ prompts[selected].title }}” and its original
           values. Your other drafts stay as they are.</DialogDescription
         >
-        <Button @click="reset">{{selected===ownIndex ? 'Clear prompt' : 'Restore example'}}</Button>
+        <Button @click="reset">{{
+          selected === ownIndex ? "Clear prompt" : "Restore example"
+        }}</Button>
       </template>
       <template v-else>
         <DialogDescription>{{
           mode === "section"
             ? "Add one heading at your cursor. Use only the sections that help you."
-            : selection.text ? 'Give “'+selection.text+'” a reusable name. We’ll keep the selected text as its current value.' : "Name the detail that changes each time. Fill in its value below the editor."
+            : selection.text
+              ? "Give “" +
+                selection.text +
+                "” a reusable name. We’ll keep the selected text as its current value."
+              : "Name the detail that changes each time. Fill in its value below the editor."
         }}</DialogDescription>
         <div class="options" v-if="mode === 'section'">
           <Button
             variant="outline"
             v-for="h in headings"
-            :key="h" :aria-label="h"
+            :key="h"
+            :aria-label="h"
             @click="insert(h)"
-            ><span><component :is="visual(h)" />{{ h }}</span><small>{{guidance[h]}}</small></Button
+            ><span><component :is="visual(h)" />{{ h }}</span
+            ><small>{{ guidance[h] }}</small></Button
           >
         </div>
-        <label v-if="mode==='variable' && matches.length>1 && matches.includes(selection.at)" class="repeat"><input type="checkbox" v-model="replaceAll"/>Replace all {{matches.length}} matches</label>
-        <p v-if="conflict" role="alert">{{conflict}}</p>
+        <label
+          v-if="
+            mode === 'variable' &&
+            matches.length > 1 &&
+            matches.includes(selection.at)
+          "
+          class="repeat"
+          ><input type="checkbox" v-model="replaceAll" />Replace all
+          {{ matches.length }} matches</label
+        >
+        <p v-if="conflict" role="alert">{{ conflict }}</p>
         <form @submit.prevent="insert(name.trim())">
           <label
             >{{ mode === "section" ? "Custom heading" : "Variable name"
@@ -366,9 +584,13 @@ async function copy() {
               required
               pattern="[^{}]+"
               v-model="name"
-              :placeholder="mode === 'section' ? 'Audience' : 'e.g. client or date'"
+              :placeholder="
+                mode === 'section' ? 'Audience' : 'e.g. client or date'
+              "
           /></label>
-          <Button type="submit" :disabled="!name.trim() || !!conflict">Insert</Button>
+          <Button type="submit" :disabled="!name.trim() || !!conflict"
+            >Insert</Button
+          >
         </form>
       </template>
     </DialogContent>
