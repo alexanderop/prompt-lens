@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { t, prompts } from "@/locale";
 import {
   PenLine,
   MapPin,
@@ -15,7 +16,7 @@ import {
   SelectContent,
   SelectItem,
 } from "@/components/ui/select";
-import { prompts, ownIndex } from "./examples";
+import { ownIndex } from "./examples";
 
 defineProps<{ selected: number; edited: boolean }>();
 const emit = defineEmits<{ choose: [index: number] }>();
@@ -31,7 +32,7 @@ const icons = [
 </script>
 <template>
   <div class="picker flex items-center gap-2.5 text-sm font-medium">
-    <span id="examples-label">Examples</span>
+    <span id="examples-label">{{ t("Examples", "Beispiele") }}</span>
     <Select
       :model-value="String(selected)"
       @update:model-value="(value) => emit('choose', Number(value))"
@@ -43,7 +44,7 @@ const icons = [
         <SelectValue id="example-title"
           ><component :is="icons[selected]" />{{
             edited && selected !== ownIndex
-              ? "Edited draft"
+              ? t("Edited draft", "Bearbeiteter Entwurf")
               : prompts[selected].title
           }}</SelectValue
         >

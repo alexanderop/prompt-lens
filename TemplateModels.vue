@@ -1,9 +1,18 @@
 <script setup lang="ts">
+import { t, language } from "@/locale";
 import { computed } from "vue";
 import { Button } from "@/components/ui/button";
-import { targets, targetIds, type Target } from "./targets";
+import {
+  targets as englishTargets,
+  germanTargets,
+  targetIds,
+  type Target,
+} from "./targets";
 import { parsePrompt, fill } from "./prompt";
 
+const targets = computed(() =>
+  language.value === "de" ? germanTargets : englishTargets,
+);
 const props = defineProps<{
   target: Target;
   original: string;
@@ -12,12 +21,24 @@ const props = defineProps<{
   custom: boolean;
 }>();
 defineEmits<{ choose: [target: Target] }>();
-const notes = {
-  general: "Choose a model to see how the task and output change.",
-  haiku: "Shorter instructions with an explicit answer format.",
-  sonnet: "Clear steps and a check that the result meets the requirements.",
-  opus: "More context for decisions and trade-offs.",
-};
+const notes = computed(() => ({
+  general: t(
+    "Choose a model to see how the task and output change.",
+    "Wähle ein Modell und vergleiche Aufgabe und Ausgabe.",
+  ),
+  haiku: t(
+    "Shorter instructions with an explicit answer format.",
+    "Kurze Anweisungen mit festem Antwortformat.",
+  ),
+  sonnet: t(
+    "Clear steps and a check that the result meets the requirements.",
+    "Klare Schritte und eine Prüfung, ob das Ergebnis die Vorgaben erfüllt.",
+  ),
+  opus: t(
+    "More context for decisions and trade-offs.",
+    "Mehr Kontext für Entscheidungen und Abwägungen.",
+  ),
+}));
 function parts(text: string) {
   const blocks = parsePrompt(text).blocks;
   return blocks.map((block, i) => ({
@@ -44,7 +65,11 @@ const changes = computed(() => {
 </script>
 <template>
   <div class="models">
-    <div class="choices" role="group" aria-label="Template model">
+    <div
+      class="choices"
+      role="group"
+      :aria-label="t('Template model', 'Modell für die Vorlage')"
+    >
       <Button
         v-for="id in targetIds"
         :key="id"
@@ -54,7 +79,9 @@ const changes = computed(() => {
         :aria-label="targets[id].label"
         @click="$emit('choose', id)"
         >{{
-          id === "general" ? "Any model" : targets[id].label.split(" ")[1]
+          id === "general"
+            ? t("Any model", "Alle Modelle")
+            : targets[id].label.split(" ")[1]
         }}</Button
       >
     </div>
@@ -62,20 +89,32 @@ const changes = computed(() => {
       <strong v-if="target !== 'general'">{{ targets[target].label }} · </strong
       >{{
         custom
-          ? "Use Build with AI to adapt your own draft to this model."
+          ? t(
+              "Use Build with AI to adapt your own draft to this model.",
+              "Passe deinen Entwurf mit „Mit KI erstellen“ an dieses Modell an.",
+            )
           : notes[target]
       }}
     </p>
     <details v-if="target !== 'general' && !custom">
-      <summary>Compare wording</summary>
-      <p v-if="!changes.length">This draft matches the original example.</p>
+      <summary>{{ t("Compare wording", "Texte vergleichen") }}</summary>
+      <p v-if="!changes.length">
+        {{
+          t(
+            "This draft matches the original example.",
+            "Dieser Entwurf entspricht dem ursprünglichen Beispiel.",
+          )
+        }}
+      </p>
       <div v-for="(change, index) in changes" :key="index" class="pair">
         <div>
-          <strong>Original example</strong>
+          <strong>{{ t("Original example", "Original") }}</strong>
           <p>{{ fill(change.before, values) }}</p>
         </div>
         <div>
-          <strong>{{ targets[target].label }} draft</strong>
+          <strong
+            >{{ targets[target].label }} {{ t("draft", "Entwurf") }}</strong
+          >
           <p>{{ fill(change.after, values) }}</p>
         </div>
       </div>

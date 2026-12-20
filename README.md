@@ -6,11 +6,15 @@ Choose one of six examples or select **Start blank**. Drafts stay separate as yo
 
 Select a changing detail and choose **Variable** to give it a name. The field starts with the selected value. **Copy prompt** fills in values and keeps empty placeholders intact. Paste the result into your AI chat.
 
+For long prompts, choose **Sections** or click a heading in the preview. Select **Rules** and choose **Lock others** to edit only those instructions. **Editable** allows wording changes. **Variables only** keeps the wording fixed. **Locked** also protects the section’s variables everywhere they occur. **Fill in** shows the remaining fields and editable sections. **Copy prompt** always includes the full text.
+
+Section settings prevent accidental edits. Anyone using the editor can select **Unlock all** in **Sections** to restore full editing, reset and JSON tools. Settings apply to the current draft. Locked variables reopen blank because field values are never saved.
+
 **Save template** stores one template locally in this browser. Check the preview before saving. Text typed directly into the template is saved, including any personal details. Field values are excluded. Reloading opens the saved template with blank fields and clears other edits. Select **Template saved** or **Save template** to remove the saved copy.
 
 Use the sun or moon button in the header to change themes. The first visit follows your device setting. Your browser remembers the theme you choose.
 
-The page runs locally in the browser. A small parser groups headings and a custom Shiki grammar highlights variables, English constraint words and quantities. It does not evaluate the prompt or call a model.
+The page runs locally in the browser. A small parser groups headings and a custom Shiki grammar highlights variables, English and German constraint words and quantities. It does not evaluate the prompt or call a model.
 
 See the [three simulated usability sessions](USABILITY.md) for design decisions and limitations.
 
@@ -49,7 +53,7 @@ Profiles are manually reviewed. When guidance changes, update the versioned labe
 
 Choose an example and switch between **Any model**, **Haiku**, **Sonnet** and **Opus** above the editor. **Compare wording** shows the sections that differ from the original example using your current variable values. The model versions are hand-written teaching examples. Switching runs locally without a model call.
 
-Each version keeps its own edits during the session. Variable values are shared across versions of the same example. Copy uses the current wording and values. Save template keeps only the active wording and its placeholders. For personal or saved drafts, choose the target and use **Build with AI** → **Use current prompt** to request a rewrite.
+Each version keeps its own edits during the session. Variable values are shared across versions of the same example until a version is protected. Unlocking all sections shares its values again. Copy uses the current wording and values. Save template keeps the active wording, placeholders and section settings. For personal or saved drafts, choose the target and use **Build with AI** → **Use current prompt** to request a rewrite.
 
 ## Request JSON output
 

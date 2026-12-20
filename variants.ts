@@ -5,6 +5,105 @@ type Versions = Record<Exclude<Target, "general">, Rewrite>;
 
 // The original context, examples, variables and rules stay identical for comparison.
 export const versions: Record<string, Versions> = {
+  "Wochenende planen": {
+    haiku: {
+      task: "Plane 3 Tage in {{Stadt}} für höchstens {{Budget}} pro Person.",
+      output: "Pro Tag Titel, Fußweg und Kosten. Am Ende eine Packliste.",
+    },
+    sonnet: {
+      task: "Plane 3 Tage in {{Stadt}}. Prüfe für jeden Tag die Wege und die kostenlose Aktivität. Halte insgesamt {{Budget}} pro Person ein.",
+      output:
+        "Nenne je Tag Titel, Fußweg und Kosten. Prüfe die Gesamtsumme und ergänze eine Packliste.",
+    },
+    opus: {
+      task: "Plane 3 Tage in {{Stadt}} für {{Budget}} pro Person. Wäge kurze Wege, ruhige Pausen und Fotomotive gegeneinander ab.",
+      output:
+        "Gib jedem Tag einen Titel und begründe die Route. Schätze Tageskosten und Gesamtsumme, kennzeichne unsichere Preise und ergänze eine Packliste.",
+    },
+  },
+  "Schwierige E-Mail": {
+    haiku: {
+      task: "Entschuldige dich für die Verspätung und frage nach Zustimmung zum neuen Termin.",
+      output: "Nur Betreff und E-Mail.",
+    },
+    sonnet: {
+      task: "Erkläre die Verzögerung, übernimm Verantwortung und biete die Gliederung sofort an. Frage nach dem neuen Termin.",
+      output:
+        "Liefere Betreff und versandfertigen Text. Prüfe Wortzahl und Gesprächsangebot.",
+    },
+    opus: {
+      task: "Schreibe eine persönliche E-Mail, die Vertrauen erhält. Übernimm Verantwortung und gib der anderen Person die Möglichkeit, einen früheren Termin anzusprechen.",
+      output:
+        "Formuliere Betreff und E-Mail so, dass die nächste Entscheidung klar ist.",
+    },
+  },
+  "Etwas Neues lernen": {
+    haiku: {
+      task: "Plane 7 Übungstage ab heute Abend.",
+      output: "Pro Tag eine Übung und eine Fortschrittskontrolle.",
+    },
+    sonnet: {
+      task: "Plane 7 Tage ab heute Abend. Prüfe, ob jede Übung mit meiner Ausrüstung in 20 Minuten machbar ist.",
+      output:
+        "Erstelle eine Tabelle mit Tag, Übung und Prüfkriterium. Vergleiche Tag 1 und Tag 7.",
+    },
+    opus: {
+      task: "Plane 7 Tage ab heute Abend. Wähle Übungen, die aufeinander aufbauen und meinen Fortschritt sichtbar machen.",
+      output:
+        "Erkläre pro Tag Übung und Prüfkriterium. Zeige, wie ich die Ergebnisse des ersten und letzten Tages fair vergleiche.",
+    },
+  },
+  "Besprechung auswerten": {
+    haiku: {
+      task: "Fasse die Notizen zu „{{Projekt}}“ für die Freiwilligen zusammen.",
+      output:
+        "Ein Satz, dann eine Tabelle mit Aufgabe, Person und Frist, dann offene Fragen.",
+    },
+    sonnet: {
+      task: "Ordne die Notizen zu „{{Projekt}}“ nach Beschlüssen, Vorschlägen und Aufgaben. Prüfe jede Zuordnung am Text.",
+      output:
+        "Schreibe für Freiwillige einen Überblick in einem Satz, eine Aufgabentabelle mit Personen und Fristen sowie offene Fragen.",
+    },
+    opus: {
+      task: "Erstelle für die Freiwilligen bei „{{Projekt}}“ einen Überblick. Zeige, welche offenen Entscheidungen weitere Arbeiten beeinflussen.",
+      output:
+        "Beginne mit einem Satz. Liste Aufgaben, Zuständigkeiten und Fristen tabellarisch auf. Ordne Rückfragen nach Dringlichkeit.",
+    },
+  },
+  "Abendessen planen": {
+    haiku: {
+      task: "Plane 3 vegetarische Abendessen. Verbrauche frische Zutaten zuerst.",
+      output:
+        "Eine Einkaufsliste mit Mengen, dann je ein Rezept mit Restetipp.",
+    },
+    sonnet: {
+      task: "Plane 3 vegetarische Abendessen. Nutze Frisches zuerst. Prüfe Kochzeiten, Anzahl der Zutaten und verfügbare Geräte.",
+      output:
+        "Liste Einkaufsmengen und Rezepte auf. Markiere, was ich am nächsten Abend weiterverwende.",
+    },
+    opus: {
+      task: "Plane 3 vegetarische Abendessen. Wäge Abwechslung und kurze Kochzeiten ab und verbrauche frische Zutaten zuerst.",
+      output:
+        "Begründe die Reihenfolge kurz. Gib eine Einkaufsliste mit Mengen, Rezepte und Hinweise für die Reste.",
+    },
+  },
+  "Code prüfen": {
+    haiku: {
+      task: "Teste die Berechnung bei fehlendem Rabatt und bei 0 Prozent.",
+      output:
+        "Ein Fehlerfall mit Soll und Ist, kleinste Korrektur und 3 Tests.",
+    },
+    sonnet: {
+      task: "Prüfe fehlenden Rabatt, 0 Prozent und einen positiven Rabatt. Kontrolliere die Korrektur an allen Fällen.",
+      output:
+        "Zeige den Fehler mit Soll und Ist, die minimale Änderung und 3 Tests mit erwarteten Ergebnissen.",
+    },
+    opus: {
+      task: "Untersuche, wie der Code in {{Sprache}} fehlende Werte und 0 unterscheidet. Berücksichtige Typen und Laufzeitverhalten.",
+      output:
+        "Erkläre den Fehler anhand von Soll und Ist. Begründe die kleinste Änderung und zeige 3 Tests für die Grenzfälle.",
+    },
+  },
   "Plan a weekend": {
     haiku: {
       task: "Plan 3 days in {{city}}. Spend at most {{budget}} per person.",
@@ -116,8 +215,12 @@ export function templateText(
   const version = versions[example.title]?.[target];
   if (!version) return example.text;
   return example.text.replace(
-    /^(Task|Output):\n[^\n]+/gm,
+    /^(Task|Output|Aufgabe|Ausgabe):\n[^\n]+/gm,
     (_, heading: string) =>
-      heading + ":\n" + (heading === "Task" ? version.task : version.output),
+      heading +
+      ":\n" +
+      (heading === "Task" || heading === "Aufgabe"
+        ? version.task
+        : version.output),
   );
 }

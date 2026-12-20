@@ -220,3 +220,102 @@ test("JSON fields validate names, preserve false and zero and leave nested examp
   ])
     assert.ok(jsonProblem(invalid));
 });
+
+import { germanPrompts } from "./german.ts";
+test("German examples keep their variables and editable JSON across model variants", () => {
+  for (const example of germanPrompts.slice(0, -1)) {
+    const versions = targetIds.map((id) => templateText(example, id));
+    assert.equal(new Set(versions).size, targetIds.length);
+    for (const text of versions) {
+      const { names, blocks } = parsePrompt(text);
+      assert.deepEqual(names.sort(), Object.keys(example.defaults).sort());
+      assert.ok(blocks.some((b) => b.title === "Aufgabe"));
+      const json = JSON.stringify(starter(example.title));
+      const added = updateOutput(text, json, "de");
+      assert.equal(
+        parsePrompt(added).blocks.filter((b) => b.title === "Ausgabe").length,
+        1,
+      );
+      assert.deepEqual(
+        JSON.parse(outputRange(added).managed.example),
+        JSON.parse(json),
+      );
+      assert.equal(updateOutput(added, null), text);
+    }
+  }
+});
+test("German limits, quantities, and agent sections are recognized", () => {
+  const tokens = parsePrompt("Regeln: Höchstens 20 Minuten").blocks[0].lines[0];
+  assert.equal(tokens.find((t) => t.kind === "limit").content, "Höchstens");
+  assert.equal(tokens.find((t) => t.kind === "amount").content, "20 Minuten");
+  const response = {
+    Rolle: "Lehrer",
+    Kontext: "Klasse 5",
+    Aufgabe: "Plane eine Stunde",
+    Regeln: "Nur Papier",
+    Ausgabe: "Tabelle",
+  };
+  assert.equal(issue(formatResult(response, "de"), "de"), "");
+  assert.match(
+    handoff("Unterricht", "Notizen", "opus", "de"),
+    /Rolle:\nKontext:\nAufgabe:\nRegeln:\nAusgabe:/,
+  );
+  assert.match(issue("Aufgabe: Test", "de"), /Überschriften/);
+});
+
+import {
+  sectionRanges,
+  replaceSection,
+  lockedNames,
+  encodeTemplate,
+  decodeTemplate,
+} from "./sections.ts";
+const ranges = (text) => sectionRanges(text, parsePrompt(text).blocks);
+test("focus edits preserve repeated headings, inline text and neighboring separators", () => {
+  const text =
+    "Intro\n\nRole:  Coach\nRules:\nOne\n\n# Notes: tone\nKind\nRules:\nTwo\nAusgabe:\nListe";
+  const parts = ranges(text);
+  assert.deepEqual(
+    parts.map((p) => p.text),
+    ["Intro", "Coach", "One", "Kind", "Two", "Liste"],
+  );
+  assert.equal(
+    replaceSection(text, parts, 4, "New\nrule for travel"),
+    text.replace("Two", "New\nrule for travel"),
+  );
+  assert.equal(
+    replaceSection(text, parts, 1, "Teacher"),
+    text.replace("Coach", "Teacher"),
+  );
+  assert.equal(replaceSection(text, parts, 4, "New\nrule"), null);
+  assert.equal(replaceSection(text, parts, 2, "Task:\nNew"), null);
+  for (const source of [
+    "Role:\nRules:\nTest",
+    "Role:\n\nRules:\nTest",
+    "Role:",
+    "Role:\n",
+  ]) {
+    const updated = replaceSection(source, ranges(source), 0, "Coach");
+    assert.equal(ranges(updated)[0].text, "Coach");
+    assert.deepEqual(
+      ranges(updated)
+        .slice(1)
+        .map((p) => p.text),
+      ranges(source)
+        .slice(1)
+        .map((p) => p.text),
+    );
+  }
+});
+test("saved permissions survive reload, lock shared variables and accept older drafts", () => {
+  const text =
+    "Rolle:\n{{Name}}\n\nAufgabe:\n{{Name}} {{Ziel}}\n\nRegeln:\nKurz";
+  const access = ["locked", "variables", "edit"];
+  assert.deepEqual([...lockedNames(ranges(text), access)], ["Name"]);
+  assert.deepEqual(decodeTemplate(encodeTemplate(text, access)), {
+    text,
+    access,
+  });
+  assert.deepEqual(decodeTemplate(text), { text, access: [] });
+  assert.deepEqual(decodeTemplate(encodeTemplate(text, ["locked"])).access, []);
+});

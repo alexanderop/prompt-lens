@@ -607,3 +607,120 @@ form label {
     padding: 8px;
   }
 }
+
+header .language {
+  font-size: 13px;
+  padding-inline: 8px;
+}
+@media (max-width: 1000px) {
+  header .bar {
+    height: auto;
+    flex-wrap: wrap;
+    padding: 12px 0;
+    row-gap: 10px;
+  }
+  .picker {
+    order: 1;
+    flex: 1 1 60%;
+    min-width: 0;
+    width: auto;
+  }
+  .picker button {
+    flex: 1;
+    min-width: 0;
+    width: 0;
+  }
+  header .language {
+    order: 2;
+  }
+}
+@media (max-width: 560px) {
+  #examples-label {
+    position: absolute;
+    clip-path: inset(50%);
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+  }
+  header .reset {
+    font-size: 0;
+    gap: 0;
+  }
+  header .reset svg {
+    display: block !important;
+  }
+  header .language {
+    padding-inline: 4px;
+  }
+}
+.view-switch {
+  display: flex;
+  background: light-dark(#f2f1f8, #171723);
+  border-radius: 10px;
+  padding: 3px;
+  margin: 12px 18px 6px;
+  gap: 3px;
+  flex: none;
+}
+.view-switch button {
+  flex: 1;
+  padding-inline: 5px;
+  font-size: 13px;
+}
+.view-switch [aria-pressed="true"] {
+  color: var(--purple);
+  background: var(--surface);
+  box-shadow: 0 1px 3px #20163b1c;
+}
+.lock-count,
+.protected-note {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--purple);
+  font-size: 13px;
+  font-weight: 550;
+}
+.lock-count svg,
+.inputs label svg {
+  width: 15px;
+  height: 15px;
+}
+.protected-note {
+  padding: 10px 18px;
+  text-align: left;
+}
+.fill-fields {
+  display: grid;
+  gap: 12px;
+  padding: 16px 18px;
+  border-bottom: 1px solid var(--border);
+}
+.fill-fields label {
+  min-width: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 30%) minmax(0, 1fr);
+}
+.preview article.focused {
+  background: color-mix(in srgb, var(--ink) 8%, var(--surface));
+  box-shadow: 0 0 0 7px color-mix(in srgb, var(--ink) 8%, var(--surface));
+  border-color: var(--ink);
+}
+.preview article.muted:not(:hover, :focus-within) {
+  opacity: 0.72;
+}
+.heading .arrow {
+  opacity: 0.55;
+}
+@media (max-width: 800px) {
+  .workspace section:first-child {
+    max-height: none;
+  }
+  .view-switch {
+    margin: 10px 10px 4px;
+  }
+  .view-switch button {
+    font-size: 12px;
+    padding-inline: 2px;
+  }
+}

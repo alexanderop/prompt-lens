@@ -3,8 +3,8 @@ import { createJavaScriptRegexEngine } from "shiki/engine/javascript";
 
 const rules = {
   variable: String.raw`\{\{\s*[^{}\s][^{}]*?\}\}`,
-  limit: String.raw`\b(?:never|always|avoid|must(?: not)?|do not|only|at least|at most|no more than|under|exactly)\b`,
-  amount: String.raw`[$€£]?\b\d+(?:[.,]\d+)?(?:[- ](?:weeks?|months?|days?|hours?|minutes?|words?|items?|pages?|sentences?))?\b`,
+  limit: String.raw`\b(?:niemals|nie|immer|vermeide|muss|darf nicht|nicht|nur|mindestens|höchstens|maximal|unter|genau|never|always|avoid|must(?: not)?|do not|only|at least|at most|no more than|under|exactly)\b`,
+  amount: String.raw`[$€£]?\b\d+(?:[.,]\d+)?(?:[- ](?:Wochen?|Monat(?:e|en)?|Tag(?:e|en)?|Stunden?|Minuten?|Wörter(?:n)?|Seiten?|Sätze|Prozent|Euro|Uhr|weeks?|months?|days?|hours?|minutes?|words?|items?|pages?|sentences?))?\b`,
 };
 const accents = { limit: "#AC510D", amount: "#007568" };
 const highlighter = createHighlighterCoreSync({
@@ -42,52 +42,86 @@ export const headings = [
   "Output",
   "Examples",
 ];
+const germanTitles: Record<string, string> = {
+  Role: "Rolle",
+  Context: "Kontext",
+  Task: "Aufgabe",
+  Rules: "Regeln",
+  Output: "Ausgabe",
+  Examples: "Beispiele",
+};
+export function germanHeading(title: string) {
+  return germanTitles[title] ?? title;
+}
+export function canonical(title: string) {
+  const key = title.toLowerCase();
+  return (
+    Object.entries(germanTitles)
+      .find(([, de]) => de.toLowerCase() === key)?.[0]
+      .toLowerCase() ?? (key === "ausgabeformat" ? "output" : key)
+  );
+}
 const label =
-  /^(role|context|background|task|goal|instructions?|rules?|constraints?|requirements?|output(?: format)?|format|examples?|tone|audience|input)\s*(?::|$)/i;
+  /^(rolle|kontext|aufgabe|regeln?|ausgabe(?:format)?|beispiele?|ton|zielgruppe|eingabe|ziel|hintergrund|anforderungen|role|context|background|task|goal|instructions?|rules?|constraints?|requirements?|output(?: format)?|format|examples?|tone|audience|input)\s*(?::|$)/i;
 const markdown = /^#{1,6}\s+(.+?)\s*$/;
 
-export function parsePrompt(source: string) {
+export function splitPrompt(source: string) {
   const sections: {
     title: string;
     start: number;
+    bodyStart: number;
     lines: { text: string; start: number }[];
   }[] = [];
   let offset = 0;
   for (const line of source.split("\n")) {
     const heading = markdown.exec(line) ?? label.exec(line);
-    if (heading || !sections.length)
-      sections.push({ title: heading?.[1] ?? "", start: offset, lines: [] });
+    if (heading || !sections.length) {
+      const prefix = heading?.[0].length ?? 0;
+      const rest = line.slice(prefix);
+      const bodyStart = !heading
+        ? offset
+        : rest.trim()
+          ? offset + prefix + rest.length - rest.trimStart().length
+          : Math.min(source.length, offset + line.length + 1);
+      sections.push({
+        title: heading?.[1] ?? "",
+        start: offset,
+        bodyStart,
+        lines: [],
+      });
+    }
     const prefix = heading?.[0].length ?? 0;
     const text = line.slice(prefix);
     if (!heading || text.trim())
       sections.at(-1)!.lines.push({ text, start: offset + prefix });
     offset += line.length + 1;
   }
+  return sections.filter((s) => s.title || s.lines.some((l) => l.text.trim()));
+}
+export function parsePrompt(source: string) {
   const names = new Set<string>();
-  const blocks = sections
-    .filter((s) => s.title || s.lines.some((l) => l.text.trim()))
-    .map((s) => {
-      const { tokens } = highlighter.codeToTokens(
-        s.lines.map((l) => l.text).join("\n"),
-        { lang: "prompt", theme: "lens" },
-      );
-      return {
-        ...s,
-        lines: s.lines.map((line, i) =>
-          tokens[i].map((token) => {
-            const key = token.content.match(/^\{\{([^{}]+)\}\}$/)?.[1].trim();
-            if (key) names.add(key);
-            const kind =
-              token.color === accents.limit
-                ? "limit"
-                : token.color === accents.amount
-                  ? "amount"
-                  : undefined;
-            return { ...token, key, kind };
-          }),
-        ),
-      };
-    });
+  const blocks = splitPrompt(source).map((s) => {
+    const { tokens } = highlighter.codeToTokens(
+      s.lines.map((l) => l.text).join("\n"),
+      { lang: "prompt", theme: "lens" },
+    );
+    return {
+      ...s,
+      lines: s.lines.map((line, i) =>
+        tokens[i].map((token) => {
+          const key = token.content.match(/^\{\{([^{}]+)\}\}$/)?.[1].trim();
+          if (key) names.add(key);
+          const kind =
+            token.color === accents.limit
+              ? "limit"
+              : token.color === accents.amount
+                ? "amount"
+                : undefined;
+          return { ...token, key, kind };
+        }),
+      ),
+    };
+  });
   return { blocks, names: [...names] };
 }
 
