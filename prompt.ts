@@ -6,6 +6,7 @@ const rules = {
   limit: String.raw`\b(?:never|always|avoid|must(?: not)?|do not|only|at least|at most|no more than|under|exactly)\b`,
   amount: String.raw`[$€£]?\b\d+(?:[.,]\d+)?(?:[- ](?:days?|hours?|minutes?|words?|items?|pages?|sentences?))?\b`,
 };
+const accents = { limit: "#AC510D", amount: "#007568" };
 const highlighter = createHighlighterCoreSync({
   engine: createJavaScriptRegexEngine(),
   langs: [
@@ -26,8 +27,8 @@ const highlighter = createHighlighterCoreSync({
       settings: [
         { settings: { foreground: "#303244", background: "#ffffff" } },
         { scope: "prompt.variable", settings: { foreground: "#6840C4" } },
-        { scope: "prompt.limit", settings: { foreground: "#AC510D" } },
-        { scope: "prompt.amount", settings: { foreground: "#007568" } },
+        { scope: "prompt.limit", settings: { foreground: accents.limit } },
+        { scope: "prompt.amount", settings: { foreground: accents.amount } },
       ],
     },
   ],
@@ -76,7 +77,13 @@ export function parsePrompt(source: string) {
           tokens[i].map((token) => {
             const key = token.content.match(/^\{\{([^{}]+)\}\}$/)?.[1].trim();
             if (key) names.add(key);
-            return { ...token, key };
+            const kind =
+              token.color === accents.limit
+                ? "limit"
+                : token.color === accents.amount
+                  ? "amount"
+                  : undefined;
+            return { ...token, key, kind };
           }),
         ),
       };

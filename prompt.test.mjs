@@ -22,10 +22,8 @@ test("inline headings, markdown and plain text keep their content", () => {
     tokens.map((t) => t.content).join(""),
     " Never exceed 50 words.",
   );
-  assert.notEqual(
-    tokens.find((t) => t.content === "Never").color,
-    tokens.find((t) => t.content === "50 words").color,
-  );
+  assert.equal(tokens.find((t) => t.content === "Never").kind, "limit");
+  assert.equal(tokens.find((t) => t.content === "50 words").kind, "amount");
 });
 
 import { examples } from "./examples.ts";

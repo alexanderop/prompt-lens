@@ -2,6 +2,8 @@
 import { computed, ref, nextTick } from "vue";
 import {
   Layers,
+  Sun,
+  Moon,
   Copy,
   RotateCcw,
   Plus,
@@ -21,6 +23,18 @@ import {
 } from "lucide-vue-next";
 import { examples } from "./examples";
 import { parsePrompt, headings, fill } from "./prompt";
+
+const dark = ref(document.documentElement.style.colorScheme === "dark");
+function toggleTheme() {
+  dark.value = !dark.value;
+  const theme = dark.value ? "dark" : "light";
+  document.documentElement.style.colorScheme = theme;
+  try {
+    localStorage.setItem("prompt-lens-theme", theme);
+  } catch {
+    // The current tab still uses the selected theme.
+  }
+}
 
 const selected = ref(0);
 const drafts = ref(
@@ -132,6 +146,15 @@ async function copy() {
           </option>
         </select></label
       >
+      <button
+        class="theme"
+        aria-label="Dark mode"
+        :aria-pressed="dark"
+        :title="dark ? 'Switch to light mode' : 'Switch to dark mode'"
+        @click="toggleTheme"
+      >
+        <Sun v-if="dark" /><Moon v-else />
+      </button>
       <button class="reset" @click="show('reset')"><RotateCcw />Reset</button>
       <button class="primary" :disabled="!source.trim()" @click="copy">
         <Check v-if="status === 'Copied'" /><Copy v-else /><span
@@ -192,12 +215,9 @@ async function copy() {
                   :title="'Set ' + token.key"
                 >
                   {{ values.get(token.key) || token.key }}</button
-                ><span
-                  v-else
-                  :style="{ color: token.color }"
-                  :class="{ mark: token.color !== '#303244' }"
-                  >{{ token.content }}</span
-                ></template
+                ><span v-else :class="token.kind">{{
+                  token.content
+                }}</span></template
               >
             </div>
           </article>

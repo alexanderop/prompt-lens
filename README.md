@@ -4,6 +4,8 @@
 
 Choose from six examples in the header. Each keeps its own edits and sample values until refresh. Reset restores only the selected example. Write a prompt on the left. Use the Section button to append a heading, or write your own Markdown heading. Click a heading in the preview to jump back to the editor. Insert a variable like `{{city}}` and fill it in below. Copy prompt uses those values and leaves unfilled placeholders intact.
 
+Use the sun or moon button in the header to change themes. The first visit follows your device setting. Your browser remembers the theme you choose.
+
 The page runs locally in the browser. Refreshing clears edits. A small parser groups headings and a custom Shiki grammar highlights variables, English constraint words and quantities. It does not evaluate the prompt or call a model.
 
 ## Development

@@ -3,9 +3,21 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <script>
+      let theme = matchMedia("(prefers-color-scheme: dark)").matches
+        ? "dark"
+        : "light";
+      try {
+        const saved = localStorage.getItem("prompt-lens-theme");
+        if (saved === "dark" || saved === "light") theme = saved;
+      } catch {
+        // Storage can be disabled.
+      }
+      document.documentElement.style.colorScheme = theme;
+    </script>
     <title>Prompt Lens</title>
-    <script type="module" crossorigin src="./assets/index-QIDWhZNH.js"></script>
-    <link rel="stylesheet" crossorigin href="./assets/index-BQslcl1g.css">
+    <script type="module" crossorigin src="./assets/index-DvqRC7uq.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets/index-OoTBvHvH.css">
   </head>
   <body style="margin: 0">
     <div id="app"></div>

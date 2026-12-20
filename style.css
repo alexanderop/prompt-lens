@@ -7,17 +7,20 @@
     BlinkMacSystemFont,
     "Segoe UI",
     sans-serif;
-  color: #252437;
-  background: #f6f6fa;
-  --border: #e3e3ed;
-  --purple: #6643d7;
+  color: light-dark(#252437, #f1f0fc);
+  background: light-dark(#f6f6fa, #11121b);
+  --border: light-dark(#e3e3ed, #393b50);
+  --surface: light-dark(white, #1d1e2c);
+  --purple: light-dark(#6643d7, #bca5ff);
+  --limit: light-dark(#ac510d, #ffb675);
+  --amount: light-dark(#007568, #69dfc8);
 }
 .wrap {
   width: min(1360px, 94%);
   margin: auto;
 }
 header {
-  background: white;
+  background: var(--surface);
   border-bottom: 1px solid var(--border);
 }
 .bar,
@@ -49,7 +52,7 @@ h2 {
 }
 .logo,
 .primary {
-  background: var(--purple);
+  background: #6643d7;
   color: white;
 }
 .logo {
@@ -81,7 +84,7 @@ button,
 input {
   border-radius: 8px;
   border: 1px solid var(--border);
-  background: white;
+  background: var(--surface);
   padding: 8px 13px;
   font-size: 14px;
 }
@@ -93,8 +96,8 @@ button {
   gap: 6px;
 }
 button:hover {
-  background: #f2effe;
-  color: #5431cd;
+  background: light-dark(#f2effe, #32304c);
+  color: light-dark(#5431cd, #d4c7ff);
 }
 .primary {
   border: 0;
@@ -115,7 +118,7 @@ button:disabled {
   background: none;
 }
 .reset {
-  color: #605f72;
+  color: light-dark(#605f72, #c0bfd3);
 }
 :focus-visible {
   outline: 2px solid var(--purple);
@@ -130,7 +133,7 @@ button:disabled {
 section,
 .inputs,
 dialog {
-  background: white;
+  background: var(--surface);
   border: 1px solid var(--border);
   border-radius: 16px;
   box-shadow: 0 3px 8px #2c284406;
@@ -156,7 +159,7 @@ footer {
 }
 small {
   font-size: 12px;
-  color: #177058;
+  color: light-dark(#177058, #74dfbb);
   gap: 6px;
 }
 i,
@@ -176,21 +179,22 @@ textarea,
   overflow-wrap: anywhere;
 }
 textarea {
+  background: var(--surface);
   resize: none;
   border: none;
   font:
     14px/1.65 "SFMono-Regular",
     Consolas,
     monospace;
-  color: #373849;
+  color: light-dark(#373849, #e3e5f1);
 }
 textarea:focus {
   outline: none;
   box-shadow: inset 0 0 0 2px #b8a5ff;
 }
 article {
-  --ink: #6b47cb;
-  border-left: 3px solid color-mix(in srgb, var(--ink) 45%, white);
+  --ink: light-dark(#6b47cb, #bca5ff);
+  border-left: 3px solid color-mix(in srgb, var(--ink) 55%, var(--surface));
   padding-left: 15px;
   margin-bottom: 19px;
 }
@@ -198,16 +202,16 @@ article:last-child {
   margin-bottom: 0;
 }
 [data-kind="context"] {
-  --ink: #3268bd;
+  --ink: light-dark(#3268bd, #8dbbff);
 }
 [data-kind="task"] {
-  --ink: #087766;
+  --ink: light-dark(#087766, #69dfc8);
 }
 [data-kind="rules"] {
-  --ink: #aa540f;
+  --ink: light-dark(#aa540f, #ffb675);
 }
 [data-kind="output"] {
-  --ink: #b63870;
+  --ink: light-dark(#b63870, #ff97c3);
 }
 .heading {
   color: var(--ink);
@@ -236,8 +240,8 @@ article:last-child {
 .chip {
   display: inline;
   padding: 0 6px;
-  background: #efeaff;
-  color: #6336c8;
+  background: light-dark(#efeaff, #393059);
+  color: light-dark(#6336c8, #d8caff);
   font-weight: 600;
   border-radius: 5px;
   max-width: 100%;
@@ -252,14 +256,45 @@ article:last-child {
   opacity: 0.65;
 }
 .chip:hover {
-  background: #dfd3ff;
+  background: light-dark(#dfd3ff, #493970);
 }
-.mark {
+.line .limit,
+.line .amount {
   font-weight: 650;
+}
+.line .limit {
+  color: var(--limit);
+}
+.line .amount {
+  color: var(--amount);
+}
+.line {
+  color: light-dark(#303244, #e3e5f1);
+}
+.theme {
+  padding: 10px;
+}
+.theme svg {
+  width: 17px;
+  height: 17px;
+}
+@media (max-width: 430px) {
+  header .reset svg,
+  header .primary svg {
+    display: none;
+  }
+  .theme {
+    padding: 8px;
+  }
+}
+@media (max-width: 350px) {
+  header .logo {
+    display: none;
+  }
 }
 footer,
 aside {
-  color: #68687c;
+  color: light-dark(#68687c, #b3b5ca);
   font-size: 12px;
 }
 footer {
@@ -272,13 +307,13 @@ footer {
 }
 .legend:before {
   content: "";
-  background: #8965ed;
+  background: light-dark(#8965ed, #bca5ff);
 }
 .limit:before {
-  background: #dc852d;
+  background: light-dark(#dc852d, #ffb675);
 }
 .amount:before {
-  background: #138877;
+  background: light-dark(#138877, #69dfc8);
 }
 .inputs,
 form {
@@ -307,7 +342,7 @@ input {
   min-width: 0;
   flex: 1;
   font-weight: 400;
-  background: #fafafd;
+  background: light-dark(#fafafd, #151622);
 }
 aside {
   justify-content: center;
@@ -397,7 +432,7 @@ form label {
   }
 }
 @media (max-width: 380px) {
-  button svg,
+  button:not(.theme) svg,
   .top h2 svg {
     display: none;
   }
@@ -405,13 +440,13 @@ form label {
 .picker {
   flex: none;
   min-width: 0;
-  color: #605f72;
+  color: light-dark(#605f72, #c0bfd3);
 }
 .picker select {
   font: inherit;
-  color: #4d31a8;
-  background: #f5f2ff;
-  border: 1px solid #ded6fc;
+  color: light-dark(#4d31a8, #d3c6ff);
+  background: light-dark(#f5f2ff, #292440);
+  border: 1px solid light-dark(#ded6fc, #514477);
   padding: 9px;
   border-radius: 8px;
   cursor: pointer;

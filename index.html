@@ -3,6 +3,18 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <script>
+      let theme = matchMedia("(prefers-color-scheme: dark)").matches
+        ? "dark"
+        : "light";
+      try {
+        const saved = localStorage.getItem("prompt-lens-theme");
+        if (saved === "dark" || saved === "light") theme = saved;
+      } catch {
+        // Storage can be disabled.
+      }
+      document.documentElement.style.colorScheme = theme;
+    </script>
     <title>Prompt Lens</title>
   </head>
   <body style="margin: 0">
