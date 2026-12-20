@@ -119,3 +119,6 @@ Output:
 Show one failing input with expected and actual totals. Then give the smallest fix and 3 regression tests.`,
   },
 ];
+
+export const prompts = [...examples, {title:"My prompt", text:"", defaults:{} as Record<string,string>}]
+export const ownIndex = examples.length

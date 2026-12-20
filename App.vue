@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from "vue";
+import { computed, ref, nextTick } from "vue";
 import {
   Layers,
   Sun,
@@ -30,7 +30,7 @@ import {
   DialogDescription,
 } from "@/components/ui/dialog";
 import ExamplePicker from "./ExamplePicker.vue";
-import { examples } from "./examples";
+import { prompts, ownIndex } from "./examples";
 import { parsePrompt, headings, fill } from "./prompt";
 
 const dark = ref(document.documentElement.dataset.theme === "dark");
@@ -47,7 +47,7 @@ function toggleTheme() {
 
 const selected = ref(0);
 const drafts = ref(
-  examples.map((example) => ({
+  prompts.map((example) => ({
     source: example.text,
     values: new Map(Object.entries(example.defaults)),
   })),
@@ -87,6 +87,20 @@ function visual(title: string) {
   if (["output", "output format", "format"].includes(key)) return LayoutList;
   return Heading;
 }
+const guidance:Record<string,string> = {
+ Role:"Who should help? Try “Act as a teacher.”",
+ Context:"What matters here? Try “We have one hour.”",
+ Task:"What do you need? Try “Plan a lesson.”",
+ Rules:"What limits apply? Try “Keep it under €20.”",
+ Output:"How should the answer look? Try “Give me a checklist.”",
+ Examples:"What should it sound like? Share a sample sentence."
+}
+async function startOwn(){
+ selected.value=ownIndex;
+ status.value="";
+ await nextTick();
+ jump(source.value.length);
+}
 function show(kind: typeof mode.value) {
   mode.value = kind;
   name.value = "";
@@ -116,9 +130,9 @@ function restoreCursor(event: Event) {
 function insert(label: string) {
   const el: HTMLTextAreaElement = editor.value!.$el;
   dialogOpen.value = false;
-  const at = mode.value === "section" ? source.value.length : el.selectionStart;
+  const at = el.selectionStart;
   const before = source.value.slice(0, at);
-  const after = source.value.slice(Math.max(at, el.selectionEnd));
+  const after = source.value.slice(mode.value === "section" ? at : el.selectionEnd);
   const prefix =
     mode.value === "variable"
       ? "{{" + label + "}}"
@@ -130,7 +144,7 @@ function insert(label: string) {
 }
 function reset() {
   status.value = "";
-  const example = examples[selected.value];
+  const example = prompts[selected.value];
   source.value = example.text;
   drafts.value[selected.value].values = new Map(
     Object.entries(example.defaults),
@@ -156,7 +170,7 @@ async function copy() {
         <span class="logo"><Layers /></span>Prompt Lens
       </h1>
       <ExamplePicker
-        :selected="selected"
+        :selected="selected" :edited="source!==prompts[selected].text"
         @choose="
           selected = $event;
           status = '';
@@ -185,7 +199,12 @@ async function copy() {
     </div>
   </header>
   <main class="wrap">
-    <div class="workspace" :key="selected">
+    <div class="intro">
+<p v-if="selected!==ownIndex">Edit this example or write your own. Copy the finished prompt into your AI chat.</p>
+<p v-else>Describe what you need in your own words. Add details about who it’s for and how you want the answer.</p>
+<Button v-if="selected!==ownIndex" variant="outline" size="sm" @click="startOwn"><PenLine/>{{drafts[ownIndex].source ? 'Resume my prompt' : 'Start blank'}}</Button>
+</div>
+<div class="workspace" :key="selected">
       <section>
         <div class="bar top">
           <h2><PenLine />Editor</h2>
@@ -199,7 +218,7 @@ async function copy() {
           aria-label="Prompt editor"
           v-model="source"
           ref="editor"
-          placeholder="Write or paste your prompt. Add a section to organize it."
+          placeholder="What would you like help with? For example, “Plan a dinner for four using what’s in my fridge.”"
         />
         <footer>
           {{ source.trim().split(/\s+/).filter(Boolean).length }} words
@@ -213,7 +232,7 @@ async function copy() {
         </div>
         <div class="preview">
           <p v-if="!parsed.blocks.length">
-            Your prompt will appear here as you type.
+            Your words will appear here. Try adding a limit like “under 30 minutes” or an answer format like “a shopping list”.
           </p>
           <article
             v-for="block in parsed.blocks"
@@ -247,8 +266,8 @@ async function copy() {
         </div>
         <footer>
           <span class="legend">Variable</span
-          ><span class="legend limit">Constraint</span
-          ><span class="legend amount">Quantity</span>
+          ><span class="legend limit">Limit words</span
+          ><span class="legend amount">Numbers &amp; costs</span>
         </footer>
       </section>
     </div>
@@ -273,30 +292,30 @@ async function copy() {
     </aside>
   </main>
   <Dialog v-model:open="dialogOpen">
-    <DialogContent class="sm:max-w-md" @close-auto-focus="restoreCursor">
+    <DialogContent class="sm:max-w-lg max-h-[90dvh] overflow-y-auto" @close-auto-focus="restoreCursor">
       <DialogTitle>{{
-        mode === "reset" ? "Restore the example?" : "Insert a " + mode
+        mode === "reset" ? (selected===ownIndex ? "Clear your prompt?" : "Restore the example?") : "Insert a " + mode
       }}</DialogTitle>
       <template v-if="mode === 'reset'">
-        <DialogDescription
-          >This restores “{{ examples[selected].title }}” and its original
+        <DialogDescription v-if="selected===ownIndex">This clears your own text and values. Your example drafts stay as they are.</DialogDescription><DialogDescription v-else
+          >This restores “{{ prompts[selected].title }}” and its original
           values. Your other drafts stay as they are.</DialogDescription
         >
-        <Button @click="reset">Restore example</Button>
+        <Button @click="reset">{{selected===ownIndex ? 'Clear prompt' : 'Restore example'}}</Button>
       </template>
       <template v-else>
         <DialogDescription>{{
           mode === "section"
-            ? "Choose a section or add your own heading at the end of the prompt."
-            : "Give this placeholder a name so you can fill it in below the editor."
+            ? "Add one heading at your cursor. Use only the sections that help you."
+            : "Reusing a detail? Name it “city” and fill it in once below the editor to update every mention."
         }}</DialogDescription>
         <div class="options" v-if="mode === 'section'">
           <Button
             variant="outline"
             v-for="h in headings"
-            :key="h"
+            :key="h" :aria-label="h"
             @click="insert(h)"
-            ><component :is="visual(h)" />{{ h }}</Button
+            ><span><component :is="visual(h)" />{{ h }}</span><small>{{guidance[h]}}</small></Button
           >
         </div>
         <form @submit.prevent="insert(name.trim())">

@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import {
+  PenLine,
   MapPin,
   Mail,
   GraduationCap,
@@ -14,11 +15,11 @@ import {
   SelectContent,
   SelectItem,
 } from "@/components/ui/select";
-import { examples } from "./examples";
+import { prompts, ownIndex } from "./examples";
 
-defineProps<{ selected: number }>();
+defineProps<{ selected: number; edited:boolean }>();
 const emit = defineEmits<{ choose: [index: number] }>();
-const icons = [MapPin, Mail, GraduationCap, ClipboardList, CookingPot, CodeXml];
+const icons = [MapPin, Mail, GraduationCap, ClipboardList, CookingPot, CodeXml, PenLine];
 </script>
 <template>
   <div class="picker flex items-center gap-2.5 text-sm font-medium">
@@ -33,13 +34,13 @@ const icons = [MapPin, Mail, GraduationCap, ClipboardList, CookingPot, CodeXml];
       >
         <SelectValue id="example-title"
           ><component :is="icons[selected]" />{{
-            examples[selected].title
+            edited && selected!==ownIndex ? "Edited draft" : prompts[selected].title
           }}</SelectValue
         >
       </SelectTrigger>
       <SelectContent align="end" class="rounded-xl shadow-lg" :side-offset="4">
         <SelectItem
-          v-for="(example, index) in examples"
+          v-for="(example, index) in prompts"
           :key="example.title"
           :value="String(index)"
           class="cursor-pointer rounded-md py-2.5 data-[state=checked]:bg-accent data-[state=checked]:text-accent-foreground"

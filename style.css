@@ -449,3 +449,10 @@ form label {
     display: none;
   }
 }
+.intro{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:16px 0 12px;color:light-dark(#56566d,#c4c6de);font-size:14px}
+.intro button{color:var(--purple)}
+.workspace{margin-top:0}
+.options button{height:auto;align-items:flex-start;flex-direction:column;white-space:normal;text-align:left;padding:12px}
+.options span{display:flex;align-items:center;gap:6px;color:var(--purple);font-weight:600}
+.options small{color:light-dark(#59586c,#bec0d1);font-size:13px;font-weight:400}
+@media(max-width:600px){.intro{font-size:13px}.options{grid-template-columns:1fr}.options button{gap:2px;padding:8px 12px}.preview footer{gap:6px}}
