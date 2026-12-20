@@ -1,6 +1,7 @@
 {
   "compilerOptions": {
     "strict": true,
+    "allowImportingTsExtensions": true,
     "paths": { "@/*": ["./*"] },
     "target": "ES2023",
     "module": "ESNext",

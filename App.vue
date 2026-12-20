@@ -31,6 +31,7 @@ import {
   DialogTitle,
   DialogDescription,
 } from "@/components/ui/dialog";
+import AgentBuilder from "./AgentBuilder.vue";
 import ExamplePicker from "./ExamplePicker.vue";
 import { prompts, ownIndex } from "./examples";
 import {
@@ -179,6 +180,11 @@ async function addDetail(title: string) {
   source.value = source.value.trimEnd() + "\n\n" + heading;
   await nextTick();
   jump(source.value.length);
+}
+function applyGenerated(text: string) {
+  drafts.value[ownIndex] = { source: text, values: new Map() };
+  selected.value = ownIndex;
+  status.value = "";
 }
 async function startOwn() {
   selected.value = ownIndex;
@@ -329,15 +335,21 @@ async function copy() {
         Write in your own words. Use Add section for examples of what to
         include.
       </p>
-      <Button
-        v-if="selected !== ownIndex"
-        variant="outline"
-        size="sm"
-        @click="startOwn"
-        ><PenLine />{{
-          drafts[ownIndex].source ? "Resume my prompt" : "Start blank"
-        }}</Button
-      >
+      <div class="builder-actions">
+        <AgentBuilder
+          :has-draft="!!drafts[ownIndex].source"
+          @apply="applyGenerated"
+        />
+        <Button
+          v-if="selected !== ownIndex"
+          variant="outline"
+          size="sm"
+          @click="startOwn"
+          ><PenLine />{{
+            drafts[ownIndex].source ? "Resume my prompt" : "Start blank"
+          }}</Button
+        >
+      </div>
     </div>
     <div class="workspace" :key="selected">
       <section>

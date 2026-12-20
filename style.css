@@ -588,3 +588,22 @@ form label {
     font-size: 11px;
   }
 }
+.builder-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  flex-shrink: 0;
+}
+.builder-actions button:first-child {
+  background: light-dark(#f1edff, #352c53);
+}
+@media (max-width: 760px) {
+  .intro {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  .builder-actions button {
+    font-size: 13px;
+    padding: 8px;
+  }
+}
