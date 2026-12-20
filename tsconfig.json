@@ -1,6 +1,7 @@
 {
   "compilerOptions": {
     "strict": true,
+    "paths": { "@/*": ["./*"] },
     "target": "ES2023",
     "module": "ESNext",
     "moduleResolution": "bundler",

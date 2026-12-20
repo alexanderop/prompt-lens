@@ -11,3 +11,5 @@ The page runs locally in the browser. Refreshing clears edits. A small parser gr
 ## Development
 
 Use Node 22.23.4 and pnpm 10.23.0. Run `pnpm install --frozen-lockfile`, then `pnpm dev`. Run `pnpm test` and `pnpm build` before publishing. GitHub Pages serves the generated docs folder on main.
+
+The shared controls use [shadcn-vue](https://www.shadcn-vue.com/) with Reka UI and Tailwind CSS. Components live in `components/ui`, with the theme in `style.css`.

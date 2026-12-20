@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, nextTick } from "vue";
+import { computed, ref } from "vue";
 import {
   Layers,
   Sun,
@@ -18,9 +18,17 @@ import {
   Heading,
   ArrowUpRight,
   Check,
-  X,
   LockKeyhole,
 } from "lucide-vue-next";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import {
+  Dialog,
+  DialogContent,
+  DialogTitle,
+  DialogDescription,
+} from "@/components/ui/dialog";
 import ExamplePicker from "./ExamplePicker.vue";
 import { examples } from "./examples";
 import { parsePrompt, headings, fill } from "./prompt";
@@ -53,14 +61,20 @@ const source = computed({
 const values = computed(() => drafts.value[selected.value].values);
 const parsed = computed(() => parsePrompt(source.value));
 const output = computed(() => fill(source.value, values.value));
-const editor = ref<HTMLTextAreaElement>();
-const dialog = ref<HTMLDialogElement>();
+const editor = ref<InstanceType<typeof Textarea>>();
+const dialogOpen = ref(false);
 const mode = ref<"section" | "variable" | "reset">("section");
 const name = ref("");
 const status = ref("");
 let timer: number;
 function register(key: string, el: unknown) {
-  if (el instanceof HTMLInputElement) fields.set(key, el);
+  if (
+    el &&
+    typeof el === "object" &&
+    "$el" in el &&
+    el.$el instanceof HTMLInputElement
+  )
+    fields.set(key, el.$el);
   else fields.delete(key);
 }
 const fields = new Map<string, HTMLInputElement>();
@@ -76,11 +90,10 @@ function visual(title: string) {
 function show(kind: typeof mode.value) {
   mode.value = kind;
   name.value = "";
-  dialog.value?.showModal();
-  nextTick(() => dialog.value?.querySelector("input")?.focus());
+  dialogOpen.value = true;
 }
 function jump(start: number, end = start) {
-  const el = editor.value!;
+  const el: HTMLTextAreaElement = editor.value!.$el;
   el.focus();
   el.setSelectionRange(start, end);
   const mirror = document.createElement("div");
@@ -93,9 +106,16 @@ function jump(start: number, end = start) {
   el.scrollTop = mirror.offsetHeight - el.clientHeight / 2;
   mirror.remove();
 }
-async function insert(label: string) {
-  const el = editor.value!;
-  dialog.value?.close();
+let pendingCursor: number | undefined;
+function restoreCursor(event: Event) {
+  if (pendingCursor === undefined) return;
+  event.preventDefault();
+  jump(pendingCursor);
+  pendingCursor = undefined;
+}
+function insert(label: string) {
+  const el: HTMLTextAreaElement = editor.value!.$el;
+  dialogOpen.value = false;
   const at = mode.value === "section" ? source.value.length : el.selectionStart;
   const before = source.value.slice(0, at);
   const after = source.value.slice(Math.max(at, el.selectionEnd));
@@ -106,8 +126,7 @@ async function insert(label: string) {
         (headings.includes(label) ? label + ":" : "# " + label) +
         "\n";
   source.value = before + prefix + after;
-  await nextTick();
-  jump(before.length + prefix.length);
+  pendingCursor = before.length + prefix.length;
 }
 function reset() {
   status.value = "";
@@ -116,8 +135,8 @@ function reset() {
   drafts.value[selected.value].values = new Map(
     Object.entries(example.defaults),
   );
-  dialog.value?.close();
-  nextTick(() => jump(0));
+  dialogOpen.value = false;
+  pendingCursor = 0;
 }
 async function copy() {
   try {
@@ -143,7 +162,9 @@ async function copy() {
           status = '';
         "
       />
-      <button
+      <Button
+        variant="outline"
+        size="icon"
         class="theme"
         aria-label="Dark mode"
         :aria-pressed="dark"
@@ -151,14 +172,16 @@ async function copy() {
         @click="toggleTheme"
       >
         <Sun v-if="dark" /><Moon v-else />
-      </button>
-      <button class="reset" @click="show('reset')"><RotateCcw />Reset</button>
-      <button class="primary" :disabled="!source.trim()" @click="copy">
+      </Button>
+      <Button variant="ghost" class="reset" @click="show('reset')"
+        ><RotateCcw />Reset</Button
+      >
+      <Button class="primary" :disabled="!source.trim()" @click="copy">
         <Check v-if="status === 'Copied'" /><Copy v-else /><span
           aria-live="polite"
           >{{ status || "Copy prompt" }}</span
         >
-      </button>
+      </Button>
     </div>
   </header>
   <main class="wrap">
@@ -166,10 +189,13 @@ async function copy() {
       <section>
         <div class="bar top">
           <h2><PenLine />Editor</h2>
-          <button @click="show('section')"><Plus />Section</button
-          ><button @click="show('variable')"><Braces />Variable</button>
+          <Button variant="outline" size="sm" @click="show('section')"
+            ><Plus />Section</Button
+          ><Button variant="outline" size="sm" @click="show('variable')"
+            ><Braces />Variable</Button
+          >
         </div>
-        <textarea
+        <Textarea
           aria-label="Prompt editor"
           v-model="source"
           ref="editor"
@@ -230,10 +256,10 @@ async function copy() {
       <h2><Braces />Variables</h2>
       <label v-for="key in parsed.names" :key="key"
         >{{ key
-        }}<input
+        }}<Input
           :ref="(el) => register(key, el)"
-          :value="values.get(key)"
-          @input="values.set(key, ($event.target as HTMLInputElement).value)"
+          :model-value="values.get(key) ?? ''"
+          @update:model-value="values.set(key, String($event))"
           :placeholder="'Enter ' + key"
       /></label>
     </div>
@@ -246,36 +272,45 @@ async function copy() {
       }}
     </aside>
   </main>
-  <dialog ref="dialog" aria-labelledby="modal">
-    <div class="bar">
-      <h2 id="modal">
-        {{ mode === "reset" ? "Restore the example?" : "Insert a " + mode }}
-      </h2>
-      <button aria-label="Close" @click="dialog?.close()"><X /></button>
-    </div>
-    <template v-if="mode === 'reset'"
-      ><p>
-        This restores “{{ examples[selected].title }}” and its original values.
-        Your other drafts stay as they are.
-      </p>
-      <button class="primary" @click="reset">Restore example</button></template
-    >
-    <template v-else>
-      <div class="options" v-if="mode === 'section'">
-        <button v-for="h in headings" :key="h" @click="insert(h)">
-          <component :is="visual(h)" />{{ h }}
-        </button>
-      </div>
-      <form @submit.prevent="insert(name.trim())">
-        <label
-          >{{ mode === "section" ? "Custom heading" : "Variable name"
-          }}<input
-            required
-            pattern="[^{}]+"
-            v-model="name"
-            :placeholder="mode === 'section' ? 'Audience' : 'city'" /></label
-        ><button class="primary" :disabled="!name.trim()">Insert</button>
-      </form>
-    </template>
-  </dialog>
+  <Dialog v-model:open="dialogOpen">
+    <DialogContent class="sm:max-w-md" @close-auto-focus="restoreCursor">
+      <DialogTitle>{{
+        mode === "reset" ? "Restore the example?" : "Insert a " + mode
+      }}</DialogTitle>
+      <template v-if="mode === 'reset'">
+        <DialogDescription
+          >This restores “{{ examples[selected].title }}” and its original
+          values. Your other drafts stay as they are.</DialogDescription
+        >
+        <Button @click="reset">Restore example</Button>
+      </template>
+      <template v-else>
+        <DialogDescription>{{
+          mode === "section"
+            ? "Choose a section or add your own heading at the end of the prompt."
+            : "Give this placeholder a name so you can fill it in below the editor."
+        }}</DialogDescription>
+        <div class="options" v-if="mode === 'section'">
+          <Button
+            variant="outline"
+            v-for="h in headings"
+            :key="h"
+            @click="insert(h)"
+            ><component :is="visual(h)" />{{ h }}</Button
+          >
+        </div>
+        <form @submit.prevent="insert(name.trim())">
+          <label
+            >{{ mode === "section" ? "Custom heading" : "Variable name"
+            }}<Input
+              required
+              pattern="[^{}]+"
+              v-model="name"
+              :placeholder="mode === 'section' ? 'Audience' : 'city'"
+          /></label>
+          <Button type="submit" :disabled="!name.trim()">Insert</Button>
+        </form>
+      </template>
+    </DialogContent>
+  </Dialog>
 </template>
