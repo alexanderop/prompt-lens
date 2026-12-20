@@ -21,6 +21,7 @@ import {
   X,
   LockKeyhole,
 } from "lucide-vue-next";
+import ExamplePicker from "./ExamplePicker.vue";
 import { examples } from "./examples";
 import { parsePrompt, headings, fill } from "./prompt";
 
@@ -135,17 +136,13 @@ async function copy() {
       <h1>
         <span class="logo"><Layers /></span>Prompt Lens
       </h1>
-      <label class="picker"
-        >Examples<select v-model="selected" @change="status = ''">
-          <option
-            v-for="(example, index) in examples"
-            :key="example.title"
-            :value="index"
-          >
-            {{ example.title }}
-          </option>
-        </select></label
-      >
+      <ExamplePicker
+        :selected="selected"
+        @choose="
+          selected = $event;
+          status = '';
+        "
+      />
       <button
         class="theme"
         aria-label="Dark mode"
