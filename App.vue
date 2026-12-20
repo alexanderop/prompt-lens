@@ -337,6 +337,7 @@ async function copy() {
       </p>
       <div class="builder-actions">
         <AgentBuilder
+          :current="source"
           :has-draft="!!drafts[ownIndex].source"
           @apply="applyGenerated"
         />

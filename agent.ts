@@ -1,3 +1,4 @@
+import { adaptation, type Target } from "./targets.ts";
 import { headings, parsePrompt } from "./prompt.ts";
 
 export const sections = headings.filter((title) => title !== "Examples");
@@ -9,6 +10,20 @@ Rules lists boundaries, including any exclusions or limits.
 Output describes the desired format, length and audience.
 Use concise plain language. Preserve existing {{variables}}. Do not add a preamble, commentary or code fences.`;
 
+function instructions(target: Target) {
+  return (
+    instruction +
+    adaptation(target) +
+    `
+Write the five sections directly to the person or model doing the underlying work. Strip away requests like "prepare a prompt" or "improve my prompt". Task must start with the actual action. Output must name the final deliverable. Never ask the recipient to generate another prompt. Keep your own formatting and model instructions out of the sections.
+Example transformation for a request to create a prompt to fix a broken login button:
+Task: Fix the login button so a valid submission signs the user in.
+Rules: Keep changes limited to login. Test a valid submission and confirm the signed-in page opens.
+Output: Report the change and the observed test result, or explain what prevented verification.
+Apply the pattern to the user's subject. Do not copy example details.`
+  );
+}
+
 export function brief(goal: string, material: string) {
   return JSON.stringify(
     { goal: goal.trim(), reference: material.trim() },
@@ -16,9 +31,13 @@ export function brief(goal: string, material: string) {
     2,
   );
 }
-export function handoff(goal: string, material: string) {
+export function handoff(
+  goal: string,
+  material: string,
+  target: Target = "general",
+) {
   return [
-    instruction,
+    instructions(target),
     "Return only the prompt as plain text. Put each heading on its own line, then write its content on the following lines. Use these exact headings:",
     sections.map((title) => title + ":").join("\n"),
     brief(goal, material),
@@ -78,6 +97,7 @@ export async function generate(
   goal: string,
   material: string,
   signal: AbortSignal,
+  target: Target = "general",
 ) {
   const response = await fetch(base + "/chat", {
     method: "POST",
@@ -94,7 +114,7 @@ export async function generate(
         {
           role: "system",
           content:
-            instruction +
+            instructions(target) +
             " Return a JSON object with the five heading names as keys. Each value contains only the section body, without its heading.",
         },
         { role: "user", content: brief(goal, material) },

@@ -19,7 +19,16 @@ import {
 } from "@/components/ui/select";
 import { generate, handoff, issue, listModels } from "./agent";
 
-defineProps<{ hasDraft: boolean }>();
+import { targets, targetIds, reviewed, type Target } from "./targets";
+const props = defineProps<{ hasDraft: boolean; current: string }>();
+const target = ref<Target>("general");
+const profile = computed(() => targets[target.value]);
+function useDraft() {
+  material.value = props.current;
+  if (!goal.value.trim())
+    goal.value =
+      "Improve this existing prompt. Preserve its purpose, language, facts, constraints and all {{variables}}. Return the revised prompt without carrying out the task.";
+}
 const emit = defineEmits<{ apply: [text: string] }>();
 const open = ref(false),
   reviewing = ref(false),
@@ -32,7 +41,10 @@ const models = ref<string[]>([]),
   model = ref("");
 const copied = ref(false),
   busy = ref(false);
-const task = computed(() => handoff(goal.value, material.value));
+const task = computed(() => handoff(goal.value, material.value, target.value));
+const unchanged = computed(
+  () => !!result.value.trim() && result.value.trim() === material.value.trim(),
+);
 const problem = computed(() => issue(result.value));
 const tooLong = computed(
   () => goal.value.length + material.value.length > 6000,
@@ -81,6 +93,7 @@ async function run(connect: boolean) {
         goal.value,
         material.value,
         request.signal,
+        target.value,
       );
       if (controller !== request) return;
       result.value = draft;
@@ -125,9 +138,59 @@ function apply() {
       <DialogDescription>{{
         reviewing
           ? "Check names, dates and limits against your notes before using this draft."
-          : "Paste your notes and describe the result you want. Your agent will turn them into a five-part prompt."
+          : "Choose where you’ll use the prompt. Your agent writes the draft."
       }}</DialogDescription>
       <template v-if="!reviewing">
+        <div class="target">
+          <div class="flex flex-wrap gap-2 items-center justify-between">
+            <span id="target-label" class="text-sm font-semibold"
+              >Optimize for</span
+            >
+            <Select v-model="target" :disabled="busy">
+              <SelectTrigger
+                aria-labelledby="target-label"
+                aria-describedby="target-hint"
+                class="w-48 max-w-full"
+                ><SelectValue
+              /></SelectTrigger>
+              <SelectContent>
+                <SelectItem v-for="id in targetIds" :key="id" :value="id">{{
+                  targets[id].label
+                }}</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+          <p id="target-hint" aria-live="polite">{{ profile.hint }}</p>
+          <details v-if="profile.url">
+            <summary>How this works</summary>
+            <p>{{ profile.guidance }}</p>
+            <p>
+              This changes the instructions given to your agent. Choose the
+              actual model in Claude separately.
+            </p>
+            <p>
+              Guidance reviewed {{ reviewed }} ·
+              <a :href="profile.url" target="_blank" rel="noopener noreferrer"
+                >Model guide</a
+              >
+              ·
+              <a
+                href="https://code.claude.com/docs/en/best-practices"
+                target="_blank"
+                rel="noopener noreferrer"
+                >Claude Code</a
+              >
+            </p>
+          </details>
+        </div>
+        <Button
+          v-if="current.trim() && !material"
+          :disabled="busy"
+          variant="outline"
+          size="sm"
+          @click="useDraft"
+          >Use current prompt</Button
+        >
         <label
           >What do you need?<Textarea
             v-model="goal"
@@ -139,7 +202,7 @@ function apply() {
           >Source material (optional)<Textarea
             v-model="material"
             :disabled="busy"
-            rows="4"
+            rows="3"
             placeholder="Paste an email, notes or a rough draft here…"
         /></label>
         <div class="switcher">
@@ -228,6 +291,9 @@ function apply() {
         </template>
       </template>
       <template v-else>
+        <p v-if="target !== 'general'" class="target">
+          Target · {{ profile.label }}. {{ profile.hint }}
+        </p>
         <p v-if="copied" role="status">
           Instructions copied. Paste them into your agent, then bring its reply
           back here.
@@ -244,6 +310,10 @@ function apply() {
               ? problem
               : "Role · Context · Task · Rules · Output"
           }}
+        </p>
+        <p v-if="unchanged" role="status" class="target">
+          The reply matches your source. Go back and specify what to improve, or
+          close to keep your current draft.
         </p>
         <p v-if="hasDraft">
           Applying this replaces “My prompt” and its field values. Saved
@@ -275,6 +345,24 @@ function apply() {
   </Dialog>
 </template>
 <style scoped>
+.target {
+  display: grid;
+  gap: 8px;
+  padding: 12px;
+  border-radius: 10px;
+  background: light-dark(#f6f4ff, #2a2640);
+}
+.target details p {
+  margin-top: 8px;
+}
+.target a {
+  color: var(--purple);
+  text-decoration: underline;
+}
+.builder {
+  gap: 12px;
+}
+
 .builder > * {
   min-width: 0;
   overflow-wrap: anywhere;

@@ -98,3 +98,42 @@ test("local results and pasted replies require all five populated sections in or
   assert.ok(issue("Here is your prompt\n" + draft));
   assert.throws(() => formatResult({ ...data, Task: null }));
 });
+
+import { targetIds, targets } from "./targets.ts";
+import { generate } from "./agent.ts";
+test("target profiles steer both builders without changing the local model or the user's input", async (t) => {
+  const goal = "Improve my draft",
+    source = "Keep {{city}} unchanged.";
+  const signal = new AbortController().signal;
+  const requests = [];
+  t.mock.method(globalThis, "fetch", async (url, options) => {
+    assert.equal(url, "http://127.0.0.1:11434/api/chat");
+    requests.push(JSON.parse(options.body));
+    return Response.json({
+      message: {
+        content: JSON.stringify({
+          Role: "Writer",
+          Context: "Trip",
+          Task: "Describe {{city}}",
+          Rules: "Brief",
+          Output: "One paragraph",
+        }),
+      },
+    });
+  });
+  for (const target of targetIds) {
+    const copy = handoff(goal, source, target);
+    await generate("qwen3:8b", goal, source, signal, target);
+    const request = requests.at(-1);
+    assert.equal(request.model, "qwen3:8b");
+    assert.equal(request.messages[1].content, brief(goal, source));
+    assert.ok(copy.endsWith(brief(goal, source)));
+    for (const id of targetIds.filter((id) => id !== "general")) {
+      for (const text of [copy, request.messages[0].content]) {
+        assert.equal(text.includes(targets[id].guidance), target === id);
+        assert.equal(text.includes(targets[id].label), target === id);
+      }
+    }
+  }
+  assert.equal(handoff(goal, source), handoff(goal, source, "general"));
+});

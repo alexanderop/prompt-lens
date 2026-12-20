@@ -34,3 +34,13 @@ OLLAMA_NO_CLOUD=1 OLLAMA_ORIGINS=https://alexanderop.github.io ollama serve
 ```
 
 This grants the whole GitHub Pages origin access to the loopback server, including other pages on that origin. Stop the process with Ctrl+C when finished. To avoid granting this access, use Copy to agent or run Prompt Lens locally. See [Ollama configuration](https://docs.ollama.com/faq) and [structured outputs](https://docs.ollama.com/capabilities/structured-outputs).
+
+## Prompt targets
+
+In **Build with AI**, choose **Optimize for**. Select **Use current prompt** to bring in the editor text with its placeholders. The builder excludes separately entered field values. You can also start with a new goal and notes. Review the instructions before copying or generate through Ollama. Applying a result replaces My prompt and clears its field values.
+
+The target changes writing guidance for the agent drafting the prompt. It does not call Claude, change the generator, set reasoning effort or select a model in Claude Code. Choose the [runtime model separately](https://code.claude.com/docs/en/model-config). **Any model** is the default.
+
+The profiles are editorial interpretations of Anthropic’s [Claude Code best practices](https://code.claude.com/docs/en/best-practices) and the [Haiku](https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/prompting-claude-haiku-5-5), [Sonnet](https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/prompting-claude-sonnet-5-5) and [Opus](https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/prompting-claude-opus-5-5) guides. The five sections are Prompt Lens’s format. No quality gain is guaranteed.
+
+Profiles are manually reviewed. When guidance changes, update the versioned labels, source links, instructions and review date together in [targets.ts](targets.ts). Run the tests and compare drafts for the same coding and everyday requests. Check the original constraints, placeholders and final deliverable. Evaluate on the actual target before making performance claims.
