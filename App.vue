@@ -32,6 +32,9 @@ import {
   DialogDescription,
 } from "@/components/ui/dialog";
 import AgentBuilder from "./AgentBuilder.vue";
+import TemplateModels from "./TemplateModels.vue";
+import { templateText } from "./variants";
+import { targets, type Target as ModelTarget } from "./targets";
 import ExamplePicker from "./ExamplePicker.vue";
 import { prompts, ownIndex } from "./examples";
 import {
@@ -64,6 +67,15 @@ try {
     "Browser storage unavailable. Copy your prompt before leaving.";
 }
 const selected = ref(saved.value ? ownIndex : 0);
+const model = ref<ModelTarget>("general");
+const variantDrafts = ref(new Map<string, string>());
+const activeModel = computed(() =>
+  selected.value === ownIndex ? "general" : model.value,
+);
+const draftKey = computed(() => selected.value + "-" + activeModel.value);
+const original = computed(() =>
+  templateText(prompts[selected.value], activeModel.value),
+);
 const drafts = ref(
   prompts.map((example) => ({
     source: example.text,
@@ -84,9 +96,14 @@ function saveTemplate(text: string) {
   }
 }
 const source = computed({
-  get: () => drafts.value[selected.value].source,
+  get: () =>
+    activeModel.value === "general"
+      ? drafts.value[selected.value].source
+      : (variantDrafts.value.get(draftKey.value) ?? original.value),
   set: (text: string) => {
-    drafts.value[selected.value].source = text;
+    if (activeModel.value === "general")
+      drafts.value[selected.value].source = text;
+    else variantDrafts.value.set(draftKey.value, text);
   },
 });
 const values = computed(() => drafts.value[selected.value].values);
@@ -271,10 +288,11 @@ function insert(label: string) {
 function reset() {
   status.value = "";
   const example = prompts[selected.value];
-  source.value = example.text;
-  drafts.value[selected.value].values = new Map(
-    Object.entries(example.defaults),
-  );
+  source.value = original.value;
+  if (activeModel.value === "general")
+    drafts.value[selected.value].values = new Map(
+      Object.entries(example.defaults),
+    );
   dialogOpen.value = false;
   pendingCursor = 0;
 }
@@ -297,7 +315,7 @@ async function copy() {
       </h1>
       <ExamplePicker
         :selected="selected"
-        :edited="source !== prompts[selected].text"
+        :edited="source !== original"
         @choose="
           selected = $event;
           status = '';
@@ -338,6 +356,7 @@ async function copy() {
       <div class="builder-actions">
         <AgentBuilder
           :current="source"
+          :template-target="model"
           :has-draft="!!drafts[ownIndex].source"
           @apply="applyGenerated"
         />
@@ -352,7 +371,18 @@ async function copy() {
         >
       </div>
     </div>
-    <div class="workspace" :key="selected">
+    <TemplateModels
+      :target="model"
+      :original="prompts[selected].text"
+      :current="source"
+      :values="values"
+      :custom="selected === ownIndex"
+      @choose="
+        model = $event;
+        status = '';
+      "
+    />
+    <div class="workspace" :key="draftKey">
       <section>
         <div class="bar top">
           <h2><PenLine />Editor</h2>
@@ -550,9 +580,14 @@ async function copy() {
         <DialogDescription v-if="selected === ownIndex"
           >This clears your own text and values. Your example drafts stay as
           they are.</DialogDescription
+        ><DialogDescription v-else-if="activeModel !== 'general'"
+          >Restore the {{ targets[activeModel].label }} wording for this
+          example? Other versions and variable values stay
+          unchanged.</DialogDescription
         ><DialogDescription v-else
-          >This restores “{{ prompts[selected].title }}” and its original
-          values. Your other drafts stay as they are.</DialogDescription
+          >This restores “{{ prompts[selected].title }}” and its original values
+          shared by its model versions. Other versions keep their
+          wording.</DialogDescription
         >
         <Button @click="reset">{{
           selected === ownIndex ? "Clear prompt" : "Restore example"

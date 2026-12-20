@@ -137,3 +137,27 @@ test("target profiles steer both builders without changing the local model or th
   }
   assert.equal(handoff(goal, source), handoff(goal, source, "general"));
 });
+
+import { templateText } from "./variants.ts";
+test("each example has four distinct versions with identical inputs and constraints", () => {
+  for (const example of examples) {
+    const original = parsePrompt(example.text);
+    const versions = targetIds.map((id) => templateText(example, id));
+    assert.equal(versions[0], example.text);
+    assert.equal(new Set(versions).size, 4, example.title);
+    for (const text of versions) {
+      const parsed = parsePrompt(text);
+      assert.deepEqual(
+        parsed.names.sort(),
+        original.names.slice().sort(),
+        example.title,
+      );
+      assert.deepEqual(
+        parsed.blocks.map((b) => b.title),
+        original.blocks.map((b) => b.title),
+      );
+      const retained = (s) => s.replace(/^(Task|Output):\n[^\n]+/gm, "");
+      assert.equal(retained(text), retained(example.text));
+    }
+  }
+});

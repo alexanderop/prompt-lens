@@ -44,3 +44,9 @@ The target changes writing guidance for the agent drafting the prompt. It does n
 The profiles are editorial interpretations of Anthropic’s [Claude Code best practices](https://code.claude.com/docs/en/best-practices) and the [Haiku](https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/prompting-claude-haiku-5-5), [Sonnet](https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/prompting-claude-sonnet-5-5) and [Opus](https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/prompting-claude-opus-5-5) guides. The five sections are Prompt Lens’s format. No quality gain is guaranteed.
 
 Profiles are manually reviewed. When guidance changes, update the versioned labels, source links, instructions and review date together in [targets.ts](targets.ts). Run the tests and compare drafts for the same coding and everyday requests. Check the original constraints, placeholders and final deliverable. Evaluate on the actual target before making performance claims.
+
+## Compare example wording
+
+Choose an example and switch between **Any model**, **Haiku**, **Sonnet** and **Opus** above the editor. **Compare wording** shows the sections that differ from the original example using your current variable values. The model versions are hand-written teaching examples. Switching runs locally without a model call.
+
+Each version keeps its own edits during the session. Variable values are shared across versions of the same example. Copy uses the current wording and values. Save template keeps only the active wording and its placeholders. For personal or saved drafts, choose the target and use **Build with AI** → **Use current prompt** to request a rewrite.

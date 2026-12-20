@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from "vue";
+import { computed, ref, watch } from "vue";
 import { Sparkles, Copy, ArrowLeft, LoaderCircle } from "lucide-vue-next";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
@@ -20,8 +20,18 @@ import {
 import { generate, handoff, issue, listModels } from "./agent";
 
 import { targets, targetIds, reviewed, type Target } from "./targets";
-const props = defineProps<{ hasDraft: boolean; current: string }>();
-const target = ref<Target>("general");
+const props = defineProps<{
+  hasDraft: boolean;
+  current: string;
+  templateTarget: Target;
+}>();
+const target = ref<Target>(props.templateTarget);
+watch(
+  () => props.templateTarget,
+  (next) => {
+    if (!reviewing.value) target.value = next;
+  },
+);
 const profile = computed(() => targets[target.value]);
 function useDraft() {
   material.value = props.current;
