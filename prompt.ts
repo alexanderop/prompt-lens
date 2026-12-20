@@ -1,23 +1,6 @@
 import { createHighlighterCoreSync } from "shiki/core";
 import { createJavaScriptRegexEngine } from "shiki/engine/javascript";
 
-export const example = `Role:
-You’re a local travel writer who knows {{city}} well.
-
-Context:
-We’re two friends visiting for the first time. We love street food, photography and quiet parks.
-
-Task:
-Plan a 3-day weekend in {{city}} with a budget of {{budget}} per person.
-
-Rules:
-- Keep each day in one neighborhood.
-- Never recommend a place that needs a car.
-- Include at least one free activity each day.
-
-Output:
-Give each day a short title, a walking route and a cost estimate. End with a packing list.`;
-
 const rules = {
   variable: String.raw`\{\{\s*[^{}\s][^{}]*?\}\}`,
   limit: String.raw`\b(?:never|always|avoid|must(?: not)?|do not|only|at least|at most|no more than|under|exactly)\b`,

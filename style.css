@@ -402,3 +402,34 @@ form label {
     display: none;
   }
 }
+.picker {
+  flex: none;
+  min-width: 0;
+  color: #605f72;
+}
+.picker select {
+  font: inherit;
+  color: #4d31a8;
+  background: #f5f2ff;
+  border: 1px solid #ded6fc;
+  padding: 9px;
+  border-radius: 8px;
+  cursor: pointer;
+}
+@media (max-width: 800px) {
+  header .bar {
+    height: auto;
+    flex-wrap: wrap;
+    padding: 12px 0;
+    row-gap: 12px;
+  }
+  .picker {
+    order: 1;
+    width: 100%;
+  }
+  .picker select {
+    flex: 1;
+    min-width: 0;
+    font-size: 16px;
+  }
+}

@@ -19,10 +19,23 @@ import {
   X,
   LockKeyhole,
 } from "lucide-vue-next";
-import { example, parsePrompt, headings, fill } from "./prompt";
+import { examples } from "./examples";
+import { parsePrompt, headings, fill } from "./prompt";
 
-const source = ref(example);
-const values = ref(new Map<string, string>());
+const selected = ref(0);
+const drafts = ref(
+  examples.map((example) => ({
+    source: example.text,
+    values: new Map(Object.entries(example.defaults)),
+  })),
+);
+const source = computed({
+  get: () => drafts.value[selected.value].source,
+  set: (text: string) => {
+    drafts.value[selected.value].source = text;
+  },
+});
+const values = computed(() => drafts.value[selected.value].values);
 const parsed = computed(() => parsePrompt(source.value));
 const output = computed(() => fill(source.value, values.value));
 const editor = ref<HTMLTextAreaElement>();
@@ -83,8 +96,11 @@ async function insert(label: string) {
 }
 function reset() {
   status.value = "";
-  source.value = example;
-  values.value.clear();
+  const example = examples[selected.value];
+  source.value = example.text;
+  drafts.value[selected.value].values = new Map(
+    Object.entries(example.defaults),
+  );
   dialog.value?.close();
   nextTick(() => jump(0));
 }
@@ -105,6 +121,17 @@ async function copy() {
       <h1>
         <span class="logo"><Layers /></span>Prompt Lens
       </h1>
+      <label class="picker"
+        >Examples<select v-model="selected" @change="status = ''">
+          <option
+            v-for="(example, index) in examples"
+            :key="example.title"
+            :value="index"
+          >
+            {{ example.title }}
+          </option>
+        </select></label
+      >
       <button class="reset" @click="show('reset')"><RotateCcw />Reset</button>
       <button class="primary" :disabled="!source.trim()" @click="copy">
         <Check v-if="status === 'Copied'" /><Copy v-else /><span
@@ -115,7 +142,7 @@ async function copy() {
     </div>
   </header>
   <main class="wrap">
-    <div class="workspace">
+    <div class="workspace" :key="selected">
       <section>
         <div class="bar top">
           <h2><PenLine />Editor</h2>
@@ -210,7 +237,10 @@ async function copy() {
       <button aria-label="Close" @click="dialog?.close()"><X /></button>
     </div>
     <template v-if="mode === 'reset'"
-      ><p>This replaces your prompt and clears variable values.</p>
+      ><p>
+        This restores “{{ examples[selected].title }}” and its original values.
+        Your other drafts stay as they are.
+      </p>
       <button class="primary" @click="reset">Restore example</button></template
     >
     <template v-else>

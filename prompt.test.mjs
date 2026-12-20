@@ -27,3 +27,19 @@ test("inline headings, markdown and plain text keep their content", () => {
     tokens.find((t) => t.content === "50 words").color,
   );
 });
+
+import { examples } from "./examples.ts";
+test("every example has matching sample values and copies without placeholders", () => {
+  for (const { title, text, defaults } of examples) {
+    assert.deepEqual(
+      parsePrompt(text).names.sort(),
+      Object.keys(defaults).sort(),
+      title,
+    );
+    assert.doesNotMatch(
+      fill(text, new Map(Object.entries(defaults))),
+      /{{|}}/,
+      title,
+    );
+  }
+});
